@@ -40,7 +40,7 @@
     customH: 1600,
     columns: 1, // 1 | 2
     theme: 'day', // day | night | custom
-    fontColor: '#3a3630',
+    fontColor: '#2b2620',
     customBgColor: '#2b2f36',
     fontFamily: 'sys',
     nameMode: 'keep', // keep | replace | mosaic
@@ -234,7 +234,15 @@
       '#rp-share-ask .rpsi-btn{padding:5px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
       '#rp-share-ask .rpsi-btn.primary{background:rgba(201,169,97,.24);border-color:rgba(201,169,97,.55);color:#e0cfa8}',
 
-      '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
+      // 收藏详情小窗
+      '#rp-share-detail{position:fixed;inset:0;z-index:2147483005;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}',
+      '#rp-share-detail .rpsi-det-box{width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;border-radius:12px;background:#0d0c08;border:1px solid rgba(201,169,97,.35);box-shadow:0 16px 48px rgba(0,0,0,.8);color:#e8e3d8;font-family:inherit;font-size:13px}',
+      '#rp-share-detail .rpsi-det-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(201,169,97,.2)}',
+      '#rp-share-detail .rpsi-det-title{font-weight:600;font-size:14px;color:#e0cfa8}',
+      '#rp-share-detail .rpsi-det-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
+      '#rp-share-detail .rpsi-det-body{padding:16px;overflow-y:auto;line-height:1.9;white-space:pre-wrap;word-break:break-word;font-size:13px;flex:1}',
+      '#rp-share-detail .rpsi-det-foot{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid rgba(201,169,97,.2);font-size:11px;opacity:.7}',
+      '#rp-share-detail .rpsi-btn{padding:5px 14px;border-radius:7px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid rgba(201,169,97,.5);background:rgba(201,169,97,.2);color:#e0cfa8}',      '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
       '@media (max-width:640px){#' + ROOT_ID + '{right:10px;bottom:auto;top:35vh}}',
     ].join('\n');
 
@@ -298,7 +306,7 @@
     var font = fontSize + 'px ' + currentFontCss();
     var letterSpacing = settings.letterSpacing || 0;
 
-    var colCount = settings.columns === 2 ? 2 : 1;
+    var colCount = 1; // 只支持一列，两列方案已移除
     var colGap = colCount === 2 ? Math.round(pad * 1.2) : 0;
     var colWidth = Math.floor((size.w - pad * 2 - colGap * (colCount - 1)) / colCount);
 
@@ -595,8 +603,13 @@
       return p.trim().length > 0;
     });
     if (paras.length <= 1) {
-      // 只有一段就整段可选
-      container.classList.add('rpsi-pickable');
+      // 只有一段：给它套一个内层 span，外层容器不加 rpsi-pickable，
+      // 保证点击取到的是这一段而不是整条消息
+      container.textContent = '';
+      var only = document.createElement('span');
+      only.className = 'rpsi-pickable';
+      only.textContent = paras[0] || raw.trim();
+      container.appendChild(only);
       return;
     }
 
@@ -617,7 +630,18 @@
   function onParagraphClick(ev) {
     if (!selectMode) return;
 
-    var el = ev.target && ev.target.closest ? ev.target.closest('.rpsi-pickable') : null;
+    // 取最内层的可点元素。若外层容器也带 rpsi-pickable，
+    // closest 会命中外层导致选中整条消息，这里改为只取内层。
+    var hit = ev.target;
+    var el = null;
+    if (hit && hit.closest) {
+      var inner = hit.closest('.rpsi-pickable');
+      if (inner) {
+        // 如果命中元素内部还有 rpsi-pickable，说明点到了容器，改用里面的段落
+        var deeper = inner.querySelector('.rpsi-pickable');
+        el = deeper || inner;
+      }
+    }
     if (!el) return;
 
     // 点的是相机或确认条上的按钮，不处理
@@ -868,11 +892,7 @@
       '</div></div>' +
       '</div>' +
 
-      '<div class="rpsi-group"><div class="rpsi-label">分栏</div>' +
-      '<div class="rpsi-seg" data-key="columns">' +
-      '<button type="button" data-val="1">一列</button>' +
-      '<button type="button" data-val="2">两列</button>' +
-      '</div></div>' +
+
 
       '<div class="rpsi-group"><div class="rpsi-label">背景</div>' +
       '<div class="rpsi-seg" data-key="theme">' +
@@ -1336,6 +1356,39 @@
     });
   }
 
+  /** 收藏详情小窗：只读查看完整内容 */
+  function showFavDetail(fav, fullText) {
+    var DET = 'rp-share-detail';
+    var old = document.getElementById(DET);
+    if (old) old.remove();
+
+    var wrap = document.createElement('div');
+    wrap.id = DET;
+    wrap.innerHTML =
+      '<div class="rpsi-det-box">' +
+      '<div class="rpsi-det-head"><span class="rpsi-det-title"></span>' +
+      '<button class="rpsi-det-x" type="button">×</button></div>' +
+      '<div class="rpsi-det-body"></div>' +
+      '<div class="rpsi-det-foot"><span class="rpsi-det-meta"></span>' +
+      '<button class="rpsi-btn primary rpsi-det-copy" type="button">复制全文</button></div>' +
+      '</div>';
+
+    wrap.querySelector('.rpsi-det-title').textContent = fav.title;
+    wrap.querySelector('.rpsi-det-body').textContent = fullText;
+    wrap.querySelector('.rpsi-det-meta').textContent = fav.folder + ' · ' + fav.time + ' · ' + fav.items.length + ' 段';
+
+    document.body.appendChild(wrap);
+
+    function close() { wrap.remove(); }
+    wrap.querySelector('.rpsi-det-x').addEventListener('click', close);
+    wrap.addEventListener('click', function (ev) { if (ev.target === wrap) close(); });
+    wrap.querySelector('.rpsi-det-copy').addEventListener('click', function () {
+      navigator.clipboard.writeText(fullText)
+        .then(function () { if (typeof toastr !== 'undefined') toastr.success('已复制'); })
+        .catch(function () { if (typeof toastr !== 'undefined') toastr.error('复制失败'); });
+    });
+  }
+
   /** 简单的内部确认框 */
   function confirmDialog(title) {
     return askDialog({ title: title, fields: [] }).then(function (r) {
@@ -1571,12 +1624,10 @@
       var body = card.querySelector('.rpsi-fav-body');
       body.textContent = fullText;
 
-      // 点整行展开 / 收起，直接看详细内容
+      // 点整行弹出独立小窗，查看完整内容
       card.querySelector('.rpsi-fav-top').addEventListener('click', function (ev) {
-        // 点在按钮上时不触发展开
         if (ev.target.closest('button') || ev.target.type === 'checkbox') return;
-        var folded = body.classList.toggle('folded');
-        card.classList.toggle('open', !folded);
+        showFavDetail(fav, fullText);
       });
 
       // 多选：只有进入多选模式才显示勾选框
