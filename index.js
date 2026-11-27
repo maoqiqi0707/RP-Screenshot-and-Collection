@@ -28,8 +28,12 @@
     layout: 'wide', // wide | portrait
     theme: 'day', // day | night | custom
     fontColor: '#3a3630',
+    /** 自定义背景的纯色底色 */
+    customBgColor: '#2b2f36',
     nameMode: 'keep', // keep | replace | mosaic
     replaceText: '●●●',
+    /** 玩家自己填写的待屏蔽名字，用逗号分隔 */
+    maskNames: '',
     padding: 28,
     fontSize: 17,
     lineHeight: 1.85,
@@ -149,6 +153,11 @@
       '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 11px;border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-seg button.on{color:#9fe0b6;background:rgba(111,191,139,.18);box-shadow:inset 0 0 0 1px rgba(111,191,139,.45)}',
       '#' + MODAL_ID + ' input[type=text],#' + MODAL_ID + ' input[type=number]{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
+      '#' + MODAL_ID + ' .rpsi-file-label{display:block;padding:6px 10px;text-align:center;border-radius:6px;border:1px dashed rgba(255,255,255,.24);background:rgba(255,255,255,.05);font-size:12px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-file-label:hover{background:rgba(255,255,255,.1)}',
+      '#' + MODAL_ID + ' .rpsi-file-label input{display:none}',
+      '#' + MODAL_ID + ' .rpsi-custom-bg{display:none}',
+      '#' + MODAL_ID + ' .rpsi-custom-bg.on{display:block}',
       '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1)}',
       '#' + MODAL_ID + ' .rpsi-btn{padding:6px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
@@ -239,6 +248,10 @@
       // 压一层半透明，保证文字可读
       ctx.fillStyle = settings.fontColor === '#3a3630' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
       ctx.fillRect(0, 0, canvas.width, h);
+    } else if (settings.theme === 'custom') {
+      // 自定义但没有上传图片时，用玩家选的色盘作为纯色底
+      ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
+      ctx.fillRect(0, 0, canvas.width, h);
     } else {
       ctx.fillStyle = getBg(settings.theme, canvas.width, h, ctx);
       ctx.fillRect(0, 0, canvas.width, h);
@@ -282,92 +295,99 @@
 
   /* ------------------------------------------------------------ 名字处理 */
 
+  /**
+   * 把要屏蔽的名字整理成数组。
+   * 玩家在输入框里用逗号、顿号或换行分隔，可以填任意多个名字。
+   */
+  function parseNames(raw) {
+    if (!raw) return [];
+    return String(raw)
+      .split(/[,，、\n]/)
+      .map(function (s) {
+        return s.trim();
+      })
+      .filter(function (s) {
+        return s.length > 0;
+      });
+  }
+
+  /**
+   * 按设置屏蔽名字。
+   * 屏蔽名单由玩家自己填，不依赖酒馆里的用户名，谁都能填、填几个都行。
+   */
   function applyNameMask(text) {
     if (settings.nameMode === 'keep') return text;
 
-    var name = getUserName();
-    if (!name) return text;
+    var names = parseNames(settings.maskNames);
+    if (!names.length) return text;
 
-    var escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    var re = new RegExp(escaped, 'g');
-
-    if (settings.nameMode === 'replace') {
-      var rep = settings.replaceText || '●●●';
-      return text.replace(re, rep);
-    }
-
-    // 马赛克：用方块字符等量替换，长度保持一致
-    return text.replace(re, function (m) {
-      return '■'.repeat(m.length);
+    // 长的名字先替换，避免短名字把长名字拆坏
+    names.sort(function (a, b) {
+      return b.length - a.length;
     });
-  }
 
-  /* ------------------------------------------------------------ 选段按钮 */
-
-  function decorateMessages() {
-    var mesNodes = document.querySelectorAll('.mes[mesid]');
-    for (var i = 0; i < mesNodes.length; i++) {
-      var node = mesNodes[i];
-      if (node.querySelector('.rpsi-pick-btn')) continue;
-
-      var id = Number(node.getAttribute('mesid'));
-      if (isNaN(id)) continue;
-
-      var host = node.querySelector('.mes_text') || node.querySelector('.mes_block');
-      if (!host) continue;
-
-      var btn = document.createElement('button');
-      btn.className = 'rpsi-pick-btn';
-      btn.type = 'button';
-      btn.textContent = '选这段';
-      if (isPicked(id)) btn.classList.add('on');
-
-      (function (messageId, buttonEl) {
-        buttonEl.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          togglePick(messageId, buttonEl);
+    var out = text;
+    for (var i = 0; i < names.length; i++) {
+      var esc = names[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var re = new RegExp(esc, 'g');
+      if (settings.nameMode === 'replace') {
+        out = out.replace(re, settings.replaceText || '●●●');
+      } else {
+        out = out.replace(re, function (m) {
+          return '■'.repeat(m.length);
         });
-      })(id, btn);
-
-      host.appendChild(btn);
-    }
-  }
-
-  function isPicked(id) {
-    for (var i = 0; i < picked.length; i++) {
-      if (picked[i].id === id) return true;
-    }
-    return false;
-  }
-
-  function togglePick(id, btnEl) {
-    var chat = getChat();
-    var msg = chat[id];
-    if (!msg) return;
-
-    var idx = -1;
-    for (var i = 0; i < picked.length; i++) {
-      if (picked[i].id === id) {
-        idx = i;
-        break;
       }
     }
+    return out;
+  }
 
-    if (idx >= 0) {
-      picked.splice(idx, 1);
-      btnEl.classList.remove('on');
-    } else {
-      picked.push({ id: id, text: messageToText(msg.mes) });
-      picked.sort(function (a, b) {
-        return a.id - b.id;
-      });
-      btnEl.classList.add('on');
+  /* ------------------------------------------------------------ 拖选正文 */
+
+  /**
+   * 玩家在正文里用鼠标或手指拖选一段文字后，
+   * 会自动把这段加入分享篮，同时弹一个提示，避免误以为没选上。
+   */
+  function handleTextSelection() {
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return;
+
+    var text = String(sel).replace(/\r\n/g, '\n').trim();
+    if (!text) return;
+
+    // 只处理酒馆消息正文里的选区，别的地方选字不归本插件管
+    var anchor = sel.anchorNode;
+    var mesNode = anchor && anchor.parentElement ? anchor.parentElement.closest('.mes[mesid]') : null;
+    if (!mesNode) return;
+
+    var id = Number(mesNode.getAttribute('mesid'));
+    if (isNaN(id)) return;
+
+    // 已经选过完全一样的片段就不重复添加
+    for (var i = 0; i < picked.length; i++) {
+      if (picked[i].id === id && picked[i].text === text) return;
     }
+
+    picked.push({ id: id, text: text });
+    picked.sort(function (a, b) {
+      if (a.id !== b.id) return a.id - b.id;
+      return 0;
+    });
 
     savePicked();
     updateBadge();
     refreshModalIfOpen();
+
+    if (typeof toastr !== 'undefined') {
+      toastr.info('已加入分享篮，共 ' + picked.length + ' 段', '', { timeOut: 1500 });
+    }
+  }
+
+  function onSelectionMouseUp(ev) {
+    // 稍微延迟，等浏览器把选区最终确定下来
+    setTimeout(function () {
+      if (modalEl && !modalEl.hidden) return; // 面板开着时不算
+      handleTextSelection();
+    }, 10);
   }
 
   /* ------------------------------------------------------------ 悬浮球 */
@@ -442,17 +462,23 @@
       '<button type="button" data-val="night">护眼夜间</button>' +
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
-      '<input type="file" accept="image/*" class="rpsi-bg-file" style="margin-top:6px;font-size:11px;width:100%" />' +
+      '<div class="rpsi-custom-bg" style="margin-top:7px">' +
+      '<label class="rpsi-file-label">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" /></label>' +
+      '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
+      '<input type="color" class="rpsi-bgcolor" />' +
+      '</div>' +
       '</div>' +
       // 文字颜色
       '<div class="rpsi-group"><div class="rpsi-label">文字颜色</div>' +
       '<input type="color" class="rpsi-color" />' +
       '</div>' +
       // 名字
-      '<div class="rpsi-group"><div class="rpsi-label">名字屏蔽</div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">屏蔽哪些名字</div>' +
+      '<input type="text" class="rpsi-names" placeholder="填名字，多个用逗号分隔" />' +
+      '<div class="rpsi-label" style="margin:8px 0 6px">怎么屏蔽</div>' +
       '<div class="rpsi-seg" data-key="nameMode">' +
-      '<button type="button" data-val="keep">原名</button>' +
-      '<button type="button" data-val="replace">替换</button>' +
+      '<button type="button" data-val="keep">不屏蔽</button>' +
+      '<button type="button" data-val="replace">替换成</button>' +
       '<button type="button" data-val="mosaic">马赛克</button>' +
       '</div>' +
       '<input type="text" class="rpsi-replace" placeholder="替换成什么" style="margin-top:6px" />' +
@@ -480,7 +506,6 @@
       picked = [];
       savePicked();
       updateBadge();
-      decorateMessages();
       refreshModalIfOpen();
     });
     el.querySelector('.rpsi-save').addEventListener('click', saveImage);
@@ -505,9 +530,25 @@
       redraw();
     });
 
+    el.querySelector('.rpsi-names').addEventListener('input', function (ev) {
+      settings.maskNames = ev.target.value;
+      saveSettings();
+      redraw();
+    });
+
     el.querySelector('.rpsi-replace').addEventListener('input', function (ev) {
       settings.replaceText = ev.target.value;
       saveSettings();
+      redraw();
+    });
+
+    el.querySelector('.rpsi-bgcolor').addEventListener('input', function (ev) {
+      settings.customBgColor = ev.target.value;
+      settings.theme = 'custom';
+      // 选色盘时清掉已上传的图片，以纯色为准
+      customBgImg = null;
+      saveSettings();
+      syncControls();
       redraw();
     });
 
@@ -553,6 +594,12 @@
     modalEl.querySelector('.rpsi-color').value = settings.fontColor;
     modalEl.querySelector('.rpsi-replace').value = settings.replaceText;
     modalEl.querySelector('.rpsi-fontsize').value = String(settings.fontSize);
+    modalEl.querySelector('.rpsi-names').value = settings.maskNames || '';
+    modalEl.querySelector('.rpsi-bgcolor').value = settings.customBgColor || DEFAULTS.customBgColor;
+
+    // 只有选中"自定义"背景时才显示上传与色盘
+    var customBox = modalEl.querySelector('.rpsi-custom-bg');
+    if (customBox) customBox.classList.toggle('on', settings.theme === 'custom');
   }
 
   function redraw() {
@@ -560,7 +607,8 @@
 
     if (!picked.length) {
       var wrap = modalEl.querySelector('.rpsi-preview-wrap');
-      wrap.innerHTML = '<div class="rpsi-empty">还没有选段落，先在消息上点「选这段」</div>';
+      wrap.innerHTML =
+        '<div class="rpsi-empty">在正文里拖选想分享的文字，会自动加到这里<br><span style="opacity:.7;font-size:12px">右下角圆形按钮上的数字就是已选段数</span></div>';
       modalEl.querySelector('.rpsi-list').textContent = '';
       return;
     }
@@ -640,40 +688,24 @@
     }
   }
 
-  /* ------------------------------------------------------------ 监听新消息 */
-
-  var observer = null;
-
-  function startObserver() {
-    if (observer) return;
-    observer = new MutationObserver(function () {
-      decorateMessages();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-
-  function stopObserver() {
-    if (observer) {
-      observer.disconnect();
-      observer = null;
-    }
-  }
-
   /* ------------------------------------------------------------ 启动 */
 
   function init() {
     injectStyle();
     buildFab();
     buildModal();
-    decorateMessages();
-    startObserver();
+
+    // 拖选正文即加入分享篮
+    document.addEventListener('mouseup', onSelectionMouseUp);
+    document.addEventListener('touchend', onSelectionMouseUp);
 
     window.addEventListener('pagehide', destroy, { once: true });
     console.log('[RP分享图] 插件已加载');
   }
 
   function destroy() {
-    stopObserver();
+    document.removeEventListener('mouseup', onSelectionMouseUp);
+    document.removeEventListener('touchend', onSelectionMouseUp);
     var r = document.getElementById(ROOT_ID);
     if (r) r.remove();
     var m = document.getElementById(MODAL_ID);
