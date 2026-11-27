@@ -51,6 +51,11 @@
     lineHeight: 1.85,
     letterSpacing: 0,
     paragraphGap: 0.6,
+    textWidth: 100,
+    outline: false,
+    outlineColor: '#000000',
+    imageBrightness: 100,
+    imageBlur: 0,
   };
 
   var settings = loadSettings();
@@ -163,7 +168,20 @@
       '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
       '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;max-height:60vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
-      '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
+      '#' + MODAL_ID + ' .rpsi-bg-thumb-wrap{margin-top:7px}',
+      '#' + MODAL_ID + ' .rpsi-bg-thumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid rgba(201,169,97,.4)}',
+      '#' + MODAL_ID + ' .rpsi-bg-thumb-img{width:100%;height:100%;object-fit:cover;display:block}',
+      '#' + MODAL_ID + ' .rpsi-bg-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.72);color:#e8a0a0;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}',
+      '#' + MODAL_ID + ' .rpsi-bg-del:hover{background:rgba(194,80,80,.85);color:#fff}',      '#' + MODAL_ID + ' .rpsi-adv-inline{display:none;margin-bottom:12px;padding-top:4px}',
+      '#' + MODAL_ID + ' .rpsi-adv-inline.open{display:block}',
+      '#' + MODAL_ID + ' .rpsi-adv-tabs{display:flex;gap:6px;margin-bottom:10px}',
+      '#' + MODAL_ID + ' .rpsi-adv-tab{flex:1;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:4px 0;border-radius:6px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-adv-tab.on{color:#e0cfa8;background:rgba(201,169,97,.18);border-color:rgba(201,169,97,.45)}',
+      '#' + MODAL_ID + ' .rpsi-seg-adv{display:inline-flex;padding:2px;border-radius:7px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1)}',
+      '#' + MODAL_ID + ' .rpsi-seg-adv button{background:none;border:none;color:rgba(220,220,226,.5);font-family:inherit;font-size:12px;padding:2px 12px;border-radius:5px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-seg-adv button.on{color:#e0cfa8;background:rgba(201,169,97,.18)}',
+      '#' + MODAL_ID + ' input[type=range]{width:100%;accent-color:#c9a961}',
+      '#' + MODAL_ID + ' .rpsi-adv-disabled{padding:20px 0;text-align:center;opacity:.4;font-size:12px;line-height:1.8}',      '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
       '#rp-share-image-modal .rpsi-size-label{font-size:11px;opacity:.5;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-group{margin-bottom:13px}',
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
@@ -380,9 +398,16 @@
       var scale = Math.max(canvas.width / customBgImg.width, h / customBgImg.height);
       var dw = customBgImg.width * scale;
       var dh = customBgImg.height * scale;
+      // 明暗度与模糊度作用于背景图
+      var bright = Math.max(30, Math.min(150, settings.imageBrightness || 100)) / 100;
+      var blurPx = Math.max(0, Math.min(20, settings.imageBlur || 0));
+      try {
+        ctx.filter = 'brightness(' + bright + ') blur(' + blurPx + 'px)';
+      } catch (e) {
+        /* 老浏览器不支持 filter 时跳过 */
+      }
       ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
-      ctx.fillStyle = settings.fontColor === '#3a3630' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
-      ctx.fillRect(0, 0, canvas.width, h);
+      ctx.filter = 'none';
     } else if (settings.theme === 'custom') {
       ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
       ctx.fillRect(0, 0, canvas.width, h);
@@ -884,6 +909,7 @@
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
       '<label class="rpsi-file-label">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" /></label>' +
+      '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
       '<input type="color" class="rpsi-bgcolor" />' +
       '</div></div>' +
@@ -904,24 +930,7 @@
 
       '<button class="rpsi-btn rpsi-toggle-adv" type="button" style="width:100%;margin-bottom:12px">详细设置 ▾</button>' +
 
-      '<div class="rpsi-adv rpsi-hidden">' +
-      '<div class="rpsi-group"><div class="rpsi-label">字号</div>' +
-      '<input type="number" class="rpsi-fontsize" min="10" max="48" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">行距（倍数）</div>' +
-      '<input type="number" class="rpsi-lineheight" min="1" max="3" step="0.05" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">字距（像素）</div>' +
-      '<input type="number" class="rpsi-letterspacing" min="-2" max="12" step="0.5" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">段间距（倍数）</div>' +
-      '<input type="number" class="rpsi-paragap" min="0" max="2" step="0.1" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">边距（像素）</div>' +
-      '<input type="number" class="rpsi-padding" min="8" max="120" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">字体</div>' +
-      '<select class="rpsi-fontfamily"></select>' +
-      '<label class="rpsi-file-label">上传字体<input type="file" accept=".ttf,.otf,.woff,.woff2" class="rpsi-font-file" /></label>' +
-      '<div class="rpsi-hint">仅支持 .ttf / .otf / .woff / .woff2 格式。中文字体文件通常较大，加载需要几秒。</div>' +
-      '</div>' +
-      '</div>' +
-
+      '<div class="rpsi-adv-inline"></div>' +
       '</div>' +
       '</div>' +
       '<div class="rpsi-actions">' +
@@ -978,40 +987,14 @@
       setTimeout(enterSelectMode, 120);
     });
 
-    // 详细设置折叠
+    // 详细设置：在右侧面板内就地展开，不弹窗
     el.querySelector('.rpsi-toggle-adv').addEventListener('click', function () {
-      // 详细设置独立成浮层，不占用右侧面板空间
-      var advPanel = document.getElementById('rp-share-adv');
-      if (!advPanel) {
-        advPanel = document.createElement('div');
-        advPanel.id = 'rp-share-adv';
-        advPanel.className = 'rpsi-hidden';
-        advPanel.innerHTML =
-          '<div class="rpsi-adv-box">' +
-          '<div class="rpsi-adv-head"><span>详细设置</span><button class="rpsi-x" type="button">×</button></div>' +
-          '<div class="rpsi-adv-body"></div>' +
-          '</div>';
-        document.body.appendChild(advPanel);
-
-        // 把面板里的详细设置内容搬进浮层
-        var src = el.querySelector('.rpsi-adv');
-        if (src) {
-          var body = advPanel.querySelector('.rpsi-adv-body');
-          while (src.firstChild) body.appendChild(src.firstChild);
-          src.remove();
-        }
-        advPanel.querySelector('.rpsi-x').addEventListener('click', function () {
-          advPanel.classList.add('rpsi-hidden');
-        });
-      }
-
-      if (advPanel.classList.contains('rpsi-hidden')) {
-        advPanel.classList.remove('rpsi-hidden');
-      } else {
-        advPanel.classList.add('rpsi-hidden');
-      }
+      var btn = this;
+      var box = el.querySelector('.rpsi-adv-inline');
+      var opened = box.classList.toggle('open');
+      btn.textContent = opened ? '详细设置 ▴' : '详细设置 ▾';
+      if (opened) renderInlineAdv(box);
     });
-
     // 分段按钮
     el.querySelectorAll('.rpsi-seg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
@@ -1218,6 +1201,7 @@
 
     modalEl.querySelector('.rpsi-custom-size').classList.toggle('rpsi-hidden', settings.layout !== 'custom');
     modalEl.querySelector('.rpsi-custom-bg').classList.toggle('rpsi-hidden', settings.theme !== 'custom');
+    renderBgThumb();
   }
 
   function maskedTexts() {
@@ -1362,6 +1346,221 @@
           close(null);
         }
       });
+    });
+  }
+
+  /** 渲染已上传背景图的缩略图，带删除按钮 */
+  function renderBgThumb() {
+    if (!modalEl) return;
+    var wrap = modalEl.querySelector('.rpsi-bg-thumb-wrap');
+    if (!wrap) return;
+
+    if (!customBgImg) {
+      wrap.innerHTML = '';
+      return;
+    }
+
+    wrap.innerHTML =
+      '<div class="rpsi-bg-thumb">' +
+      '<img class="rpsi-bg-thumb-img" />' +
+      '<button class="rpsi-bg-del" type="button" title="删除这张背景图">🗑</button>' +
+      '</div>';
+
+    var img = wrap.querySelector('.rpsi-bg-thumb-img');
+    img.src = customBgImg.src;
+
+    wrap.querySelector('.rpsi-bg-del').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      customBgImg = null;
+      // 删掉图后回退到护眼日间，避免画面空白
+      settings.theme = 'day';
+      saveSettings();
+      syncControls();
+      renderBgThumb();
+      redraw();
+      if (typeof toastr !== 'undefined') toastr.info('已删除背景图');
+    });
+  }
+
+  /** 读取并应用一张背景图 */
+  function loadBgImage(file, done) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        customBgImg = img;
+        settings.theme = 'custom';
+        saveSettings();
+        syncControls();
+        renderBgThumb();
+        redraw();
+        if (typeof done === 'function') done();
+      };
+      img.onerror = function () {
+        if (typeof toastr !== 'undefined') toastr.error('图片读取失败');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /** 在右侧面板内渲染详细设置，不弹窗 */
+  function renderInlineAdv(box) {
+    var hasImage = !!customBgImg;
+
+    box.innerHTML =
+      '<div class="rpsi-adv-tabs">' +
+      '<button class="rpsi-adv-tab on" data-tab="text">文字</button>' +
+      '<button class="rpsi-adv-tab" data-tab="image">图片</button>' +
+      '</div>' +
+      '<div class="rpsi-adv-inner"></div>';
+
+    var inner = box.querySelector('.rpsi-adv-inner');
+    var tabs = box.querySelectorAll('.rpsi-adv-tab');
+
+    function renderTab(name) {
+      tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === name); });
+      if (name === 'text') renderTextTab(inner);
+      else renderImageTab(inner, hasImage);
+    }
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { renderTab(t.getAttribute('data-tab')); });
+    });
+
+    renderTab('text');
+  }
+
+  /** 文字详细设置页 */
+  function renderTextTab(box) {
+    box.innerHTML =
+      '<div class="rpsi-group"><div class="rpsi-label">字号</div>' +
+      '<input type="number" data-k="fontSize" min="10" max="48" value="' + settings.fontSize + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">行距（倍数）</div>' +
+      '<input type="number" data-k="lineHeight" min="1" max="3" step="0.05" value="' + settings.lineHeight + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">字距（像素）</div>' +
+      '<input type="number" data-k="letterSpacing" min="-2" max="12" step="0.5" value="' + settings.letterSpacing + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">段间距（倍数）</div>' +
+      '<input type="number" data-k="paragraphGap" min="0" max="2" step="0.1" value="' + settings.paragraphGap + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">边距（像素）</div>' +
+      '<input type="number" data-k="padding" min="8" max="120" value="' + settings.padding + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">行宽（占画面百分比）</div>' +
+      '<input type="number" data-k="textWidth" min="30" max="100" step="5" value="' + settings.textWidth + '" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">描边</div>' +
+      '<div class="rpsi-seg-adv" data-k="outline"><button data-v="off" class="' + (!settings.outline ? 'on' : '') + '">关</button>' +
+      '<button data-v="on" class="' + (settings.outline ? 'on' : '') + '">开</button></div>' +
+      '<input type="color" data-k="outlineColor" value="' + settings.outlineColor + '" style="margin-top:6px" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">字体</div>' +
+      '<select data-k="fontFamily" class="rpsi-fontsel"></select>' +
+      '<label class="rpsi-file-label">上传字体<input type="file" accept=".ttf,.otf,.woff,.woff2" class="rpsi-font-file2" /></label>' +
+      '<div class="rpsi-hint">仅支持 .ttf / .otf / .woff / .woff2。中文字体文件较大，加载需要几秒。</div></div>';
+
+    // 字体下拉
+    var sel = box.querySelector('.rpsi-fontsel');
+    FREE_FONTS.forEach(function (f) {
+      var opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = f.name;
+      if (f.id === settings.fontFamily) opt.selected = true;
+      sel.appendChild(opt);
+    });
+
+    // 数字输入
+    box.querySelectorAll('input[type=number][data-k]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var k = inp.getAttribute('data-k');
+        var v = Number(inp.value);
+        if (isFinite(v)) { settings[k] = v; saveSettings(); redraw(); }
+      });
+    });
+
+    // 颜色
+    box.querySelectorAll('input[type=color][data-k]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        settings[inp.getAttribute('data-k')] = inp.value;
+        saveSettings();
+        redraw();
+      });
+    });
+
+    // 描边开关
+    var seg = box.querySelector('.rpsi-seg-adv');
+    seg.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b) return;
+      settings.outline = b.getAttribute('data-v') === 'on';
+      seg.querySelectorAll('button').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      saveSettings();
+      redraw();
+    });
+
+    // 字体切换
+    sel.addEventListener('change', function () {
+      settings.fontFamily = sel.value;
+      saveSettings();
+      redraw();
+    });
+
+    // 上传字体
+    box.querySelector('.rpsi-font-file2').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var face = new FontFace('RpsiCustom', reader.result);
+          face.load().then(function (loaded) {
+            document.fonts.add(loaded);
+            customFontCssUrl = 'RpsiCustom';
+            settings.fontFamily = 'uploaded';
+            saveSettings();
+            redraw();
+            if (typeof toastr !== 'undefined') toastr.success('字体已加载');
+          }).catch(function () {
+            if (typeof toastr !== 'undefined') toastr.error('字体无法加载');
+          });
+        } catch (e) {
+          if (typeof toastr !== 'undefined') toastr.error('浏览器不支持自定义字体');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  /** 图片详细设置页。没有上传自定义图时整体置灰不可操作 */
+  function renderImageTab(box, hasImage) {
+    if (!hasImage) {
+      box.innerHTML =
+        '<div class="rpsi-adv-disabled">' +
+        '<div class="rpsi-disabled-text">还没有上传自定义背景图<br>先在「背景」里选自定义并上传一张</div>' +
+        '</div>';
+      return;
+    }
+
+    box.innerHTML =
+      '<div class="rpsi-group"><div class="rpsi-label">明暗度</div>' +
+      '<input type="range" data-k="imageBrightness" min="30" max="150" value="' + settings.imageBrightness + '" />' +
+      '<div class="rpsi-hint">数值越低越暗，压暗能让白字更清楚</div></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">模糊度</div>' +
+      '<input type="range" data-k="imageBlur" min="0" max="20" step="0.5" value="' + settings.imageBlur + '" />' +
+      '<div class="rpsi-hint">模糊背景可以突出文字</div></div>' +
+      '<div class="rpsi-group"><label class="rpsi-file-label">更换背景图<input type="file" accept="image/*" class="rpsi-bg-change" /></label></div>';
+
+    box.querySelectorAll('input[type=range][data-k]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        settings[inp.getAttribute('data-k')] = Number(inp.value);
+        saveSettings();
+        redraw();
+      });
+    });
+
+    box.querySelector('.rpsi-bg-change').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      loadBgImage(file, function () { renderImageTab(box, true); });
     });
   }
 
