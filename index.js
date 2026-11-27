@@ -1,4 +1,4 @@
-﻿/**
+/**
  * RP 分享图插件
  *
  * 安装位置：SillyTavern/public/scripts/extensions/third-party/rp-share-image/
@@ -137,8 +137,8 @@
       // 选段模式：点一下段落即选中，用括号和底色标出来
       'body.rpsi-selecting .mes_text{cursor:pointer;transition:background .2s}',
       '.rpsi-pickable{position:relative;cursor:pointer;border-radius:4px;transition:background .15s,box-shadow .15s}',
-      'body.rpsi-selecting .rpsi-pickable:hover{background:rgba(212,175,55,.12)}',
-      '.rpsi-pickable.rpsi-on{background:rgba(212,175,55,.22);box-shadow:inset 3px 0 0 #d4af37,inset -3px 0 0 #d4af37}',
+      'body.rpsi-selecting .rpsi-pickable:hover{background:rgba(255,255,255,.14)}',
+      '.rpsi-pickable.rpsi-on{background:rgba(255,255,255,.28);border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}',
       '.rpsi-pickable.rpsi-on::before{content:"{";position:absolute;left:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
       '.rpsi-pickable.rpsi-on::after{content:"}";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
 
@@ -207,6 +207,31 @@
       '#' + MODAL_ID + ' .rpsi-mini{padding:3px 10px;border-radius:6px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit}',
       '#' + MODAL_ID + ' .rpsi-mini:hover{background:rgba(255,255,255,.12)}',
       '#' + MODAL_ID + ' .rpsi-mini.danger{border-color:rgba(194,80,80,.4);color:#e8a0a0}',
+
+      // 详细设置浮层
+      '#rp-share-adv{position:fixed;z-index:2147483003;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:80vh;overflow:auto;border-radius:12px;background:#14120c;border:1px solid rgba(212,175,55,.35);box-shadow:0 12px 40px rgba(0,0,0,.7);color:#ede6d4;font-size:13px;font-family:inherit}',
+      '#rp-share-adv.rpsi-hidden{display:none}',
+      '#rp-share-adv .rpsi-adv-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(212,175,55,.22);font-weight:600}',
+      '#rp-share-adv .rpsi-adv-head .rpsi-x{background:none;border:none;color:inherit;font-size:18px;cursor:pointer;opacity:.7;line-height:1}',
+      '#rp-share-adv .rpsi-adv-body{padding:12px 14px}',
+      '#rp-share-adv .rpsi-group{margin-bottom:12px}',
+      '#rp-share-adv .rpsi-label{font-size:12px;opacity:.62;margin-bottom:5px}',
+      '#rp-share-adv input[type=number],#rp-share-adv select{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:4px 8px;font-size:12px;font-family:inherit}',
+      '#rp-share-adv .rpsi-file-label{display:block;padding:5px 9px;text-align:center;border-radius:6px;border:1px dashed rgba(212,175,55,.35);background:rgba(212,175,55,.06);font-size:12px;cursor:pointer;margin-top:6px}',
+      '#rp-share-adv .rpsi-file-label input{display:none}',
+      '#rp-share-adv .rpsi-hint{font-size:11px;opacity:.45;margin-top:4px;line-height:1.5}',
+
+      // 内部输入 / 确认弹窗
+      '#rp-share-ask{position:fixed;inset:0;z-index:2147483004;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.66)}',
+      '#rp-share-ask .rpsi-ask-box{width:min(420px,90vw);border-radius:12px;background:#14120c;border:1px solid rgba(212,175,55,.4);box-shadow:0 16px 48px rgba(0,0,0,.75);color:#ede6d4;font-family:inherit;font-size:13px;padding:16px}',
+      '#rp-share-ask .rpsi-ask-title{font-size:14px;font-weight:600;margin-bottom:14px;color:#e8cf8a}',
+      '#rp-share-ask .rpsi-ask-field{display:block;margin-bottom:11px}',
+      '#rp-share-ask .rpsi-ask-field span{display:block;font-size:12px;opacity:.62;margin-bottom:5px}',
+      '#rp-share-ask .rpsi-ask-field input{width:100%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:6px;padding:6px 9px;font-size:13px;font-family:inherit;box-sizing:border-box}',
+      '#rp-share-ask .rpsi-ask-field input:focus{outline:none;border-color:rgba(212,175,55,.6)}',
+      '#rp-share-ask .rpsi-ask-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}',
+      '#rp-share-ask .rpsi-btn{padding:5px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
+      '#rp-share-ask .rpsi-btn.primary{background:rgba(212,175,55,.24);border-color:rgba(212,175,55,.55);color:#e8cf8a}',
 
       '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
       '@media (max-width:640px){#' + ROOT_ID + '{right:10px;bottom:auto;top:35vh}}',
@@ -290,10 +315,23 @@
     if (colCount === 1) {
       columns[0] = blocks;
     } else {
-      // 两列：先粗略平均分配段数
-      var perCol = Math.ceil(blocks.length / 2);
-      columns[0] = blocks.slice(0, perCol);
-      columns[1] = blocks.slice(perCol);
+      // 两列：按累计字数切分，让左右高度接近，避免一边写满一边空着
+      var totalChars = 0;
+      blocks.forEach(function (b) {
+        totalChars += String(b.text).length;
+      });
+      var half = totalChars / 2;
+      var acc = 0;
+      var splitAt = 0;
+      for (var bi2 = 0; bi2 < blocks.length; bi2++) {
+        acc += String(blocks[bi2].text).length;
+        splitAt = bi2 + 1;
+        if (acc >= half) break;
+      }
+      // 至少给第一列留一段，避免空列
+      splitAt = Math.max(1, Math.min(splitAt, blocks.length - 1));
+      columns[0] = blocks.slice(0, splitAt);
+      columns[1] = blocks.slice(splitAt);
     }
 
     // 逐列排版并量高
@@ -472,19 +510,19 @@
 
   function exitSelectHighlight() {
     document.body.classList.remove('rpsi-selecting');
-    // 退出时清掉所有临时选中标记，但已加入分享篮的不动
-    document.querySelectorAll('.rpsi-pickable.rpsi-on').forEach(function (el) {
-      if (!el.classList.contains('rpsi-in-basket')) el.classList.remove('rpsi-on');
-    });
+    // 还原正文原始 HTML，去掉临时拆出来的 span
+    restoreParagraphs();
   }
 
   function enterSelectMode() {
     selectMode = true;
     pendingSelection = null;
     enterSelectHighlight();
+    // 进入时先按句拆开，保证能一句一句点
+    markParagraphs();
     var bar = document.getElementById(BAR_ID);
     if (bar) {
-      bar.querySelector('.rpsi-bar-text').textContent = '点一下要选的段落';
+      bar.querySelector('.rpsi-bar-text').textContent = '点一下要选的句子';
       bar.classList.add('on');
       bar.style.left = '50%';
       bar.style.transform = 'translateX(-50%)';
@@ -499,8 +537,11 @@
   }
 
   /**
-   * 给消息正文拆成可点击的段落。
-   * 每个段落元素加上 rpsi-pickable，点了就选中 / 取消。
+   * 把消息正文拆成可单独点击的小段。
+   *
+   * 先按块级元素（段落、换行）拆，再对每块按中文句号、问号、感叹号、
+   * 分号继续拆句，保证点到的是一句或者一小段，而不是整条消息。
+   * 拆之前记下原始 HTML，退出选段时还原，避免破坏正文格式。
    */
   function markParagraphs() {
     var texts = document.querySelectorAll('.mes[mesid] .mes_text');
@@ -508,24 +549,64 @@
       var box = texts[i];
       if (box.getAttribute('data-rpsi-marked') === '1') continue;
       box.setAttribute('data-rpsi-marked', '1');
-
-      var children = Array.prototype.slice.call(box.children);
-      var hasBlock = children.some(function (c) {
-        return /^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName);
-      });
-
-      if (hasBlock) {
-        // 本身是块级结构，直接给每个块加标记
-        children.forEach(function (c) {
-          if (/^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName)) {
-            c.classList.add('rpsi-pickable');
-          }
-        });
-      } else {
-        // 纯文本：整体作为一个可点段落
-        box.classList.add('rpsi-pickable');
-      }
+      box.setAttribute('data-rpsi-origin', box.innerHTML);
+      splitIntoSegments(box);
     }
+  }
+
+  /** 退出选段模式：还原所有消息正文的原始 HTML */
+  function restoreParagraphs() {
+    var texts = document.querySelectorAll('.mes[mesid] .mes_text[data-rpsi-marked="1"]');
+    for (var i = 0; i < texts.length; i++) {
+      var box = texts[i];
+      var origin = box.getAttribute('data-rpsi-origin');
+      if (origin !== null) box.innerHTML = origin;
+      box.removeAttribute('data-rpsi-marked');
+      box.removeAttribute('data-rpsi-origin');
+    }
+  }
+
+  /**
+   * 把消息正文按自然段落拆开。
+   * 只看换行：一个自然段就是一段，不按标点切句。
+   */
+  function splitIntoSegments(container) {
+    // 有块级子元素（p、div 等）时，每个块就是一段
+    var children = Array.prototype.slice.call(container.children);
+    var blocks = children.filter(function (c) {
+      return /^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName);
+    });
+
+    if (blocks.length) {
+      blocks.forEach(function (block) {
+        if (block.getAttribute('data-rpsi-split') === '1') return;
+        block.setAttribute('data-rpsi-split', '1');
+        block.classList.add('rpsi-pickable');
+      });
+      return;
+    }
+
+    // 没有块级元素：按换行符切自然段
+    var raw = container.textContent || '';
+    if (!raw.trim()) return;
+
+    var paras = raw.split(/\n+/).filter(function (p) {
+      return p.trim().length > 0;
+    });
+    if (paras.length <= 1) {
+      // 只有一段就整段可选
+      container.classList.add('rpsi-pickable');
+      return;
+    }
+
+    container.textContent = '';
+    paras.forEach(function (p) {
+      var span = document.createElement('span');
+      span.className = 'rpsi-pickable';
+      span.style.display = 'block';
+      span.textContent = p;
+      container.appendChild(span);
+    });
   }
 
   /**
@@ -701,7 +782,6 @@
     if (observer) return;
     observer = new MutationObserver(function () {
       decorateMessages();
-      markParagraphs();
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -898,9 +978,36 @@
 
     // 详细设置折叠
     el.querySelector('.rpsi-toggle-adv').addEventListener('click', function () {
-      var adv = el.querySelector('.rpsi-adv');
-      var hidden = adv.classList.toggle('rpsi-hidden');
-      this.textContent = hidden ? '详细设置 ▾' : '详细设置 ▴';
+      // 详细设置独立成浮层，不占用右侧面板空间
+      var advPanel = document.getElementById('rp-share-adv');
+      if (!advPanel) {
+        advPanel = document.createElement('div');
+        advPanel.id = 'rp-share-adv';
+        advPanel.className = 'rpsi-hidden';
+        advPanel.innerHTML =
+          '<div class="rpsi-adv-box">' +
+          '<div class="rpsi-adv-head"><span>详细设置</span><button class="rpsi-x" type="button">×</button></div>' +
+          '<div class="rpsi-adv-body"></div>' +
+          '</div>';
+        document.body.appendChild(advPanel);
+
+        // 把面板里的详细设置内容搬进浮层
+        var src = el.querySelector('.rpsi-adv');
+        if (src) {
+          var body = advPanel.querySelector('.rpsi-adv-body');
+          while (src.firstChild) body.appendChild(src.firstChild);
+          src.remove();
+        }
+        advPanel.querySelector('.rpsi-x').addEventListener('click', function () {
+          advPanel.classList.add('rpsi-hidden');
+        });
+      }
+
+      if (advPanel.classList.contains('rpsi-hidden')) {
+        advPanel.classList.remove('rpsi-hidden');
+      } else {
+        advPanel.classList.add('rpsi-hidden');
+      }
     });
 
     // 分段按钮
@@ -1144,6 +1251,96 @@
     cancelSelection();
   }
 
+  /* ============================================================ 内部弹窗 */
+
+  var ASK_ID = 'rp-share-ask';
+
+  /**
+   * 插件内的输入 / 确认弹窗，替代原生 prompt 和 confirm。
+   *
+   * opts: { title, fields:[{key,label,value,placeholder}], confirmText, cancelText }
+   * 返回 Promise：确认时 resolve 字段对象，取消时 resolve null。
+   */
+  function askDialog(opts) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById(ASK_ID);
+      if (old) old.remove();
+
+      var wrap = document.createElement('div');
+      wrap.id = ASK_ID;
+      wrap.innerHTML =
+        '<div class="rpsi-ask-box">' +
+        '<div class="rpsi-ask-title"></div>' +
+        '<div class="rpsi-ask-fields"></div>' +
+        '<div class="rpsi-ask-actions">' +
+        '<button class="rpsi-btn rpsi-ask-cancel" type="button">取消</button>' +
+        '<button class="rpsi-btn primary rpsi-ask-ok" type="button">确定</button>' +
+        '</div>' +
+        '</div>';
+
+      wrap.querySelector('.rpsi-ask-title').textContent = opts.title || '';
+      wrap.querySelector('.rpsi-ask-ok').textContent = opts.confirmText || '确定';
+      wrap.querySelector('.rpsi-ask-cancel').textContent = opts.cancelText || '取消';
+
+      var fieldsBox = wrap.querySelector('.rpsi-ask-fields');
+      var inputs = {};
+
+      (opts.fields || []).forEach(function (f) {
+        var row = document.createElement('label');
+        row.className = 'rpsi-ask-field';
+        var lb = document.createElement('span');
+        lb.textContent = f.label;
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = f.value !== undefined ? f.value : '';
+        inp.placeholder = f.placeholder || '';
+        row.appendChild(lb);
+        row.appendChild(inp);
+        fieldsBox.appendChild(row);
+        inputs[f.key] = inp;
+      });
+
+      document.body.appendChild(wrap);
+
+      var firstInput = fieldsBox.querySelector('input');
+      if (firstInput) setTimeout(function () { firstInput.focus(); }, 50);
+
+      function close(result) {
+        wrap.remove();
+        resolve(result);
+      }
+
+      wrap.querySelector('.rpsi-ask-ok').addEventListener('click', function () {
+        var out = {};
+        for (var k in inputs) {
+          if (inputs.hasOwnProperty(k)) out[k] = inputs[k].value;
+        }
+        close(out);
+      });
+      wrap.querySelector('.rpsi-ask-cancel').addEventListener('click', function () {
+        close(null);
+      });
+
+      // 回车确认，Esc 取消
+      wrap.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          wrap.querySelector('.rpsi-ask-ok').click();
+        } else if (ev.key === 'Escape') {
+          ev.preventDefault();
+          close(null);
+        }
+      });
+    });
+  }
+
+  /** 简单的内部确认框 */
+  function confirmDialog(title) {
+    return askDialog({ title: title, fields: [] }).then(function (r) {
+      return r !== null;
+    });
+  }
+
   /* ============================================================ 收藏 */
 
   /** 当前正在查看的收藏文件夹 */
@@ -1169,13 +1366,15 @@
   function deleteSelectedFavorites() {
     var ids = Object.keys(favChecked);
     if (!ids.length) return;
-    if (!window.confirm('删除选中的 ' + ids.length + ' 条收藏？')) return;
-    favorites = favorites.filter(function (f) {
-      return ids.indexOf(f.id) < 0;
+    confirmDialog('删除选中的 ' + ids.length + ' 条收藏？').then(function (ok) {
+      if (!ok) return;
+      favorites = favorites.filter(function (f) {
+        return ids.indexOf(f.id) < 0;
+      });
+      favChecked = {};
+      saveFavorites();
+      renderFavorites();
     });
-    favChecked = {};
-    saveFavorites();
-    renderFavorites();
   }
 
   /** 取当前角色名，用作默认文件夹 */
@@ -1227,29 +1426,36 @@
     }
 
     var defaultFolder = currentCharName();
-    var folder = window.prompt('存到哪个文件夹', defaultFolder);
-    if (folder === null) return;
-    folder = (folder || '').trim() || defaultFolder;
+    var suggest = pad2(nextIndexInFolder(defaultFolder));
 
-    var suggest = pad2(nextIndexInFolder(folder));
-    var title = window.prompt('标题（可留空，会自动编号）', suggest);
-    if (title === null) return;
-    title = (title || '').trim() || suggest;
+    askDialog({
+      title: '存进收藏夹',
+      fields: [
+        { key: 'folder', label: '文件夹', value: defaultFolder },
+        { key: 'title', label: '标题', value: suggest, placeholder: '留空则自动编号' },
+      ],
+      confirmText: '保存',
+    }).then(function (r) {
+      if (!r) return;
 
-    // 收藏只存文字，不存版式
-    favorites.unshift({
-      id: String(Date.now()),
-      folder: folder,
-      title: title,
-      time: new Date().toLocaleString(),
-      items: picked.map(function (it) {
-        return { id: it.id, text: it.text };
-      }),
+      var folder = (r.folder || '').trim() || defaultFolder;
+      var title = (r.title || '').trim() || pad2(nextIndexInFolder(folder));
+
+      // 收藏只存文字，不存版式
+      favorites.unshift({
+        id: String(Date.now()),
+        folder: folder,
+        title: title,
+        time: new Date().toLocaleString(),
+        items: picked.map(function (it) {
+          return { id: it.id, text: it.text };
+        }),
+      });
+      saveFavorites();
+      currentFolder = folder;
+      if (typeof toastr !== 'undefined') toastr.success('已收藏到「' + folder + '」');
+      renderFavorites();
     });
-    saveFavorites();
-    currentFolder = folder;
-    if (typeof toastr !== 'undefined') toastr.success('已收藏到「' + folder + '」');
-    renderFavorites();
   }
 
   function renderFavorites() {
@@ -1363,28 +1569,46 @@
         updateFavToolbar();
       });
 
-      // 修改标题
+      // 修改：标题和正文一起改
       card.querySelector('[data-act="edit"]').addEventListener('click', function (ev) {
         ev.stopPropagation();
-        var nt = window.prompt('修改标题', fav.title);
-        if (nt === null) return;
-        nt = (nt || '').trim();
-        if (!nt) return;
-        fav.title = nt;
-        saveFavorites();
-        renderFavorites();
+        askDialog({
+          title: '修改收藏',
+          fields: [
+            { key: 'title', label: '标题', value: fav.title },
+            { key: 'text', label: '正文', value: fullText },
+          ],
+          confirmText: '保存',
+        }).then(function (r) {
+          if (!r) return;
+          var nt = (r.title || '').trim();
+          if (nt) fav.title = nt;
+          var ntext = (r.text || '').trim();
+          if (ntext) {
+            // 正文改完后按空行重新拆成段落
+            fav.items = ntext.split(/\n{2,}/).map(function (seg, idx) {
+              return { id: fav.items[idx] ? fav.items[idx].id : 0, text: seg.trim() };
+            }).filter(function (it) {
+              return it.text;
+            });
+          }
+          saveFavorites();
+          renderFavorites();
+        });
       });
 
       // 删除这一条
       card.querySelector('[data-act="del"]').addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (!window.confirm('删除「' + fav.title + '」？')) return;
-        favorites = favorites.filter(function (f) {
-          return f.id !== fav.id;
+        confirmDialog('删除「' + fav.title + '」？').then(function (ok) {
+          if (!ok) return;
+          favorites = favorites.filter(function (f) {
+            return f.id !== fav.id;
+          });
+          delete favChecked[fav.id];
+          saveFavorites();
+          renderFavorites();
         });
-        delete favChecked[fav.id];
-        saveFavorites();
-        renderFavorites();
       });
 
       // 去分享：截图区有内容时先问要不要替换
@@ -1418,27 +1642,37 @@
       return { id: it.id, text: it.text };
     });
 
-    if (picked.length > 0) {
-      var replace = window.confirm('截图区已有 ' + picked.length + ' 段内容\n是否替换为这条收藏？');
-      if (!replace) return;
+    function apply() {
+      picked = incoming;
+      savePicked();
+      updateBadge();
+      switchTab('share');
     }
 
-    picked = incoming;
-    savePicked();
-    updateBadge();
-    switchTab('share');
+    if (picked.length > 0) {
+      confirmDialog('截图区已有 ' + picked.length + ' 段内容，是否替换为这条收藏？').then(function (ok) {
+        if (ok) apply();
+      });
+      return;
+    }
+
+    apply();
   }
 
   function newFolder() {
-    var name = window.prompt('新文件夹名称', '');
-    if (name === null) return;
-    name = (name || '').trim();
-    if (!name) return;
-    // 空文件夹无法预存，先建一条占位再删不现实，
-    // 所以直接切换到这个名字，等第一条收藏落进去就出现
-    currentFolder = name;
-    if (typeof toastr !== 'undefined') toastr.info('已切到「' + name + '」，收藏一条就会出现在这里');
-    renderFavorites();
+    askDialog({
+      title: '新建文件夹',
+      fields: [{ key: 'name', label: '名称', value: '' }],
+      confirmText: '创建',
+    }).then(function (r) {
+      if (!r) return;
+      var name = (r.name || '').trim();
+      if (!name) return;
+      // 空文件夹无法预存，先切过去，等第一条收藏落进去就出现
+      currentFolder = name;
+      if (typeof toastr !== 'undefined') toastr.info('已切到「' + name + '」，收藏一条就会出现在这里');
+      renderFavorites();
+    });
   }
 
   /* ============================================================ 导出 */
@@ -1485,7 +1719,6 @@
     buildModal();
     buildSelectBar();
     decorateMessages();
-    markParagraphs();
     startObserver();
 
     // 点击段落即选中 / 取消；相机点击也走这里
