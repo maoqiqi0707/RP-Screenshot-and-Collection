@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RP 分享图插件
  *
  * 安装位置：SillyTavern/public/scripts/extensions/third-party/rp-share-image/
@@ -35,7 +35,7 @@
   ];
 
   var DEFAULTS = {
-    layout: 'wide', // wide | portrait | custom
+    layout: 'portrait', // portrait = 默认竖版 | custom = 自定义
     customW: 1200,
     customH: 1600,
     columns: 1, // 1 | 2
@@ -47,7 +47,7 @@
     replaceText: '●●●',
     maskNames: '',
     padding: 28,
-    fontSize: 17,
+    fontSize: 20,
     lineHeight: 1.85,
     letterSpacing: 0,
     paragraphGap: 0.6,
@@ -124,9 +124,9 @@
     var css = [
       // 悬浮球
       '#' + ROOT_ID + '{position:fixed;z-index:2147483000;right:18px;bottom:110px;font-family:inherit;font-size:13px;color:#e4e4e7;user-select:none;touch-action:none}',
-      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(20,18,12,.97);border:1px solid rgba(212,175,55,.35);box-shadow:0 4px 16px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}',
+      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(13,12,8,.97);border:1px solid rgba(201,169,97,.35);box-shadow:0 4px 16px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}',
       '#' + ROOT_ID + ' .rpsi-fab svg{width:21px;height:21px;color:#c9c9d1}',
-      '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#d4af37;color:#2a2109;font-size:11px;font-weight:700;padding:0 5px;display:none}',
+      '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#c9a961;color:#1a1509;font-size:11px;font-weight:700;padding:0 5px;display:none}',
       '#' + ROOT_ID + ' .rpsi-badge.on{display:block}',
 
       // 消息操作栏里的相机图标：与那排小图标同尺寸，不被裁切
@@ -139,25 +139,25 @@
       '.rpsi-pickable{position:relative;cursor:pointer;border-radius:4px;transition:background .15s,box-shadow .15s}',
       'body.rpsi-selecting .rpsi-pickable:hover{background:rgba(255,255,255,.14)}',
       '.rpsi-pickable.rpsi-on{background:rgba(255,255,255,.28);border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}',
-      '.rpsi-pickable.rpsi-on::before{content:"{";position:absolute;left:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
-      '.rpsi-pickable.rpsi-on::after{content:"}";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
+      '.rpsi-pickable.rpsi-on::before{content:"{";position:absolute;left:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#c9a961;font-weight:300;pointer-events:none}',
+      '.rpsi-pickable.rpsi-on::after{content:"}";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#c9a961;font-weight:300;pointer-events:none}',
 
       // 选段模式的浮动确认条
-      '#' + BAR_ID + '{position:fixed;z-index:2147483002;display:none;align-items:center;gap:8px;padding:7px 11px;border-radius:22px;background:rgba(20,18,12,.98);border:1px solid rgba(212,175,55,.4);box-shadow:0 6px 22px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px;font-family:inherit}',
+      '#' + BAR_ID + '{position:fixed;z-index:2147483002;display:none;align-items:center;gap:8px;padding:7px 11px;border-radius:22px;background:rgba(13,12,8,.98);border:1px solid rgba(201,169,97,.4);box-shadow:0 6px 22px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px;font-family:inherit}',
       '#' + BAR_ID + '.on{display:flex}',
       '#' + BAR_ID + ' .rpsi-bar-ok,#' + BAR_ID + ' .rpsi-bar-no{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}',
-      '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(212,175,55,.25);color:#e8cf8a}',
+      '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(201,169,97,.25);color:#e0cfa8}',
       '#' + BAR_ID + ' .rpsi-bar-no{background:rgba(194,80,80,.22);color:#e8a0a0}',
       '#' + BAR_ID + ' .rpsi-bar-text{opacity:.75;font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 
       // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
       '#' + MODAL_ID + '[hidden]{display:none}',
-      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#14120c;border:1px solid rgba(212,175,55,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(212,175,55,.08);color:#ede6d4;font-size:13px}',
-      '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(212,175,55,.22)}',
+      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#0d0c08;border:1px solid rgba(201,169,97,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,97,.08);color:#e8e3d8;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(201,169,97,.22)}',
       '#' + MODAL_ID + ' .rpsi-tabs{display:flex;gap:6px}',
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-tab.on{color:#e8cf8a;background:rgba(212,175,55,.16);border-color:rgba(212,175,55,.4)}',
+      '#' + MODAL_ID + ' .rpsi-tab.on{color:#e0cfa8;background:rgba(201,169,97,.16);border-color:rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
       '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px}',
       '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
@@ -168,7 +168,7 @@
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-seg button.on{color:#e8cf8a;background:rgba(212,175,55,.18);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}',
+      '#' + MODAL_ID + ' .rpsi-seg button.on{color:#e0cfa8;background:rgba(201,169,97,.18);box-shadow:inset 0 0 0 1px rgba(201,169,97,.45)}',
       '#' + MODAL_ID + ' input[type=text],' + '#' + MODAL_ID + ' input[type=number],' + '#' + MODAL_ID + ' select{' +
         'width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
       '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
@@ -179,18 +179,18 @@
       '#' + MODAL_ID + ' .rpsi-file-label input{display:none}',
       '#' + MODAL_ID + ' .rpsi-hidden{display:none!important}',
       '#' + MODAL_ID + ' .rpsi-hint{font-size:11px;opacity:.45;margin-top:4px;line-height:1.5}',
-      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(212,175,55,.22);flex-wrap:wrap}',
+      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(201,169,97,.22);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-btn{padding:6px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
       '#' + MODAL_ID + ' .rpsi-btn:hover{background:rgba(255,255,255,.13)}',
-      '#' + MODAL_ID + ' .rpsi-btn.primary{background:rgba(212,175,55,.22);border-color:rgba(212,175,55,.5);color:#e8cf8a}',
-      '#' + MODAL_ID + ' .rpsi-btn.primary:hover{background:rgba(212,175,55,.32)}',
+      '#' + MODAL_ID + ' .rpsi-btn.primary{background:rgba(201,169,97,.22);border-color:rgba(201,169,97,.5);color:#e0cfa8}',
+      '#' + MODAL_ID + ' .rpsi-btn.primary:hover{background:rgba(201,169,97,.32)}',
       '#' + MODAL_ID + ' .rpsi-empty{padding:44px 16px;text-align:center;opacity:.55;font-size:13px;line-height:1.9}',
       '#' + MODAL_ID + ' .rpsi-fav-list{max-height:60vh;overflow:auto}',
       '#' + MODAL_ID + ' .rpsi-fav-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}',
       '#' + MODAL_ID + ' .rpsi-fav-toolbar select{flex:1;width:auto}',
       '#' + MODAL_ID + ' .rpsi-fav{border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:10px 12px;margin-bottom:9px;background:rgba(255,255,255,.03)}',
       '#' + MODAL_ID + ' .rpsi-fav-top{display:flex;align-items:center;gap:8px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-fav-top input[type=checkbox]{width:14px;height:14px;flex:none;cursor:pointer;accent-color:#d4af37}',
+      '#' + MODAL_ID + ' .rpsi-fav-top input[type=checkbox]{width:14px;height:14px;flex:none;cursor:pointer;accent-color:#c9a961}',
       '#' + MODAL_ID + ' .rpsi-fav-name{font-weight:600;font-size:13px;flex:none;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-fav-name::before{content:"▸ ";opacity:.5}',
       '#' + MODAL_ID + ' .rpsi-fav.open .rpsi-fav-name::before{content:"▾ "}',
@@ -200,7 +200,7 @@
       '#' + MODAL_ID + ' .rpsi-fav-icon{background:none;border:none;cursor:pointer;color:inherit;opacity:.5;font-size:13px;padding:2px 4px;line-height:1;border-radius:4px}',
       '#' + MODAL_ID + ' .rpsi-fav-icon:hover{opacity:1;background:rgba(255,255,255,.12)}',
       '#' + MODAL_ID + ' .rpsi-fav-icon.danger:hover{background:rgba(194,80,80,.25)}',
-      '#' + MODAL_ID + ' .rpsi-fav.checked{border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.07)}',
+      '#' + MODAL_ID + ' .rpsi-fav.checked{border-color:rgba(201,169,97,.5);background:rgba(201,169,97,.07)}',
       '#' + MODAL_ID + ' .rpsi-fav-body{font-size:12px;opacity:.8;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);max-height:320px;overflow:auto}',
       '#' + MODAL_ID + ' .rpsi-fav-body.folded{display:none}',
       '#' + MODAL_ID + ' .rpsi-fav-acts{display:flex;gap:7px;margin-top:2px}',
@@ -209,29 +209,30 @@
       '#' + MODAL_ID + ' .rpsi-mini.danger{border-color:rgba(194,80,80,.4);color:#e8a0a0}',
 
       // 详细设置浮层
-      '#rp-share-adv{position:fixed;z-index:2147483003;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:80vh;overflow:auto;border-radius:12px;background:#14120c;border:1px solid rgba(212,175,55,.35);box-shadow:0 12px 40px rgba(0,0,0,.7);color:#ede6d4;font-size:13px;font-family:inherit}',
+      '#rp-share-adv{position:fixed;z-index:2147483003;right:24px;top:50%;transform:translateY(-50%);width:260px;max-height:80vh;overflow:auto;border-radius:12px;background:#0d0c08;border:1px solid rgba(201,169,97,.35);box-shadow:0 12px 40px rgba(0,0,0,.7);color:#e8e3d8;font-size:13px;font-family:inherit}',
       '#rp-share-adv.rpsi-hidden{display:none}',
-      '#rp-share-adv .rpsi-adv-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(212,175,55,.22);font-weight:600}',
+      '#rp-share-adv .rpsi-adv-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(201,169,97,.22);font-weight:600}',
       '#rp-share-adv .rpsi-adv-head .rpsi-x{background:none;border:none;color:inherit;font-size:18px;cursor:pointer;opacity:.7;line-height:1}',
       '#rp-share-adv .rpsi-adv-body{padding:12px 14px}',
       '#rp-share-adv .rpsi-group{margin-bottom:12px}',
       '#rp-share-adv .rpsi-label{font-size:12px;opacity:.62;margin-bottom:5px}',
       '#rp-share-adv input[type=number],#rp-share-adv select{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:4px 8px;font-size:12px;font-family:inherit}',
-      '#rp-share-adv .rpsi-file-label{display:block;padding:5px 9px;text-align:center;border-radius:6px;border:1px dashed rgba(212,175,55,.35);background:rgba(212,175,55,.06);font-size:12px;cursor:pointer;margin-top:6px}',
+      '#rp-share-adv .rpsi-file-label{display:block;padding:5px 9px;text-align:center;border-radius:6px;border:1px dashed rgba(201,169,97,.35);background:rgba(201,169,97,.06);font-size:12px;cursor:pointer;margin-top:6px}',
       '#rp-share-adv .rpsi-file-label input{display:none}',
       '#rp-share-adv .rpsi-hint{font-size:11px;opacity:.45;margin-top:4px;line-height:1.5}',
 
       // 内部输入 / 确认弹窗
       '#rp-share-ask{position:fixed;inset:0;z-index:2147483004;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.66)}',
-      '#rp-share-ask .rpsi-ask-box{width:min(420px,90vw);border-radius:12px;background:#14120c;border:1px solid rgba(212,175,55,.4);box-shadow:0 16px 48px rgba(0,0,0,.75);color:#ede6d4;font-family:inherit;font-size:13px;padding:16px}',
-      '#rp-share-ask .rpsi-ask-title{font-size:14px;font-weight:600;margin-bottom:14px;color:#e8cf8a}',
+      '#rp-share-ask .rpsi-ask-box{width:min(560px,92vw);border-radius:12px;background:#0d0c08;border:1px solid rgba(201,169,97,.4);box-shadow:0 16px 48px rgba(0,0,0,.75);color:#e8e3d8;font-family:inherit;font-size:13px;padding:16px}',
+      '#rp-share-ask .rpsi-ask-title{font-size:14px;font-weight:600;margin-bottom:14px;color:#e0cfa8}',
       '#rp-share-ask .rpsi-ask-field{display:block;margin-bottom:11px}',
       '#rp-share-ask .rpsi-ask-field span{display:block;font-size:12px;opacity:.62;margin-bottom:5px}',
-      '#rp-share-ask .rpsi-ask-field input{width:100%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:6px;padding:6px 9px;font-size:13px;font-family:inherit;box-sizing:border-box}',
-      '#rp-share-ask .rpsi-ask-field input:focus{outline:none;border-color:rgba(212,175,55,.6)}',
+      '#rp-share-ask .rpsi-ask-field input,#rp-share-ask .rpsi-ask-field textarea{width:100%;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:6px;padding:6px 9px;font-size:13px;font-family:inherit;box-sizing:border-box}',
+      '#rp-share-ask .rpsi-ask-field textarea{resize:vertical;line-height:1.7;min-height:140px}',
+      '#rp-share-ask .rpsi-ask-field input:focus{outline:none;border-color:rgba(201,169,97,.6)}',
       '#rp-share-ask .rpsi-ask-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}',
       '#rp-share-ask .rpsi-btn{padding:5px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
-      '#rp-share-ask .rpsi-btn.primary{background:rgba(212,175,55,.24);border-color:rgba(212,175,55,.55);color:#e8cf8a}',
+      '#rp-share-ask .rpsi-btn.primary{background:rgba(201,169,97,.24);border-color:rgba(201,169,97,.55);color:#e0cfa8}',
 
       '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
       '@media (max-width:640px){#' + ROOT_ID + '{right:10px;bottom:auto;top:35vh}}',
@@ -258,14 +259,14 @@
   /* ============================================================ 画图 */
 
   function canvasSize() {
-    if (settings.layout === 'portrait') return { w: 1080, h: 1440 };
+    // 默认就是竖向，高度随内容增长
     if (settings.layout === 'custom') {
       return {
-        w: Math.max(320, Math.min(4000, Math.round(settings.customW) || 1200)),
-        h: Math.max(320, Math.min(6000, Math.round(settings.customH) || 1600)),
+        w: Math.max(320, Math.min(4000, Math.round(settings.customW) || 1080)),
+        h: Math.max(320, Math.min(6000, Math.round(settings.customH) || 1440)),
       };
     }
-    return { w: 1600, h: 900 };
+    return { w: 1080, h: 1440 };
   }
 
   function getBgGradient(theme, w, h, ctx) {
@@ -855,10 +856,9 @@
       '<div class="rpsi-left"><div class="rpsi-preview-wrap"><canvas></canvas></div></div>' +
       '<div class="rpsi-right">' +
 
-      '<div class="rpsi-group"><div class="rpsi-label">版式</div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">尺寸</div>' +
       '<div class="rpsi-seg" data-key="layout">' +
-      '<button type="button" data-val="wide">宽版</button>' +
-      '<button type="button" data-val="portrait">竖版</button>' +
+      '<button type="button" data-val="portrait">默认</button>' +
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
       '<div class="rpsi-custom-size" style="margin-top:7px">' +
@@ -1290,8 +1290,10 @@
         row.className = 'rpsi-ask-field';
         var lb = document.createElement('span');
         lb.textContent = f.label;
-        var inp = document.createElement('input');
-        inp.type = 'text';
+        // 正文这种长文本用多行框，方便编辑
+        var inp = document.createElement(f.multiline ? 'textarea' : 'input');
+        if (!f.multiline) inp.type = 'text';
+        else inp.rows = f.rows || 8;
         inp.value = f.value !== undefined ? f.value : '';
         inp.placeholder = f.placeholder || '';
         row.appendChild(lb);
@@ -1348,6 +1350,9 @@
 
   /** 收藏多选状态：id -> true */
   var favChecked = {};
+
+  /** 是否处于多选模式。只有开启后才显示勾选框 */
+  var multiSelectMode = false;
 
   /** 更新收藏页的多选工具栏按钮状态 */
   function updateFavToolbar() {
@@ -1468,6 +1473,7 @@
       '<div class="rpsi-fav-toolbar">' +
       '<select class="rpsi-folder-sel"></select>' +
       '<button class="rpsi-mini rpsi-folder-new" type="button">新建文件夹</button>' +
+      '<button class="rpsi-mini rpsi-multi-toggle" type="button">多选</button>' +
       '<button class="rpsi-mini danger rpsi-fav-del-selected rpsi-hidden" type="button">删除选中</button>' +
       '</div>';
 
@@ -1509,6 +1515,18 @@
     var delBtn = list.querySelector('.rpsi-fav-del-selected');
     if (delBtn) delBtn.addEventListener('click', deleteSelectedFavorites);
 
+    // 多选开关：进入后才显示每条前面的勾选框
+    var multiBtn = list.querySelector('.rpsi-multi-toggle');
+    if (multiBtn) {
+      multiBtn.textContent = multiSelectMode ? '取消多选' : '多选';
+      multiBtn.classList.toggle('on', multiSelectMode);
+      multiBtn.addEventListener('click', function () {
+        multiSelectMode = !multiSelectMode;
+        if (!multiSelectMode) favChecked = {};
+        renderFavorites();
+      });
+    }
+
     var box = list.querySelector('.rpsi-fav-items');
 
     if (!items.length) {
@@ -1536,7 +1554,7 @@
         '<span class="rpsi-fav-name"></span>' +
         '<span class="rpsi-fav-outline"></span>' +
         '<span class="rpsi-fav-tools">' +
-        '<button class="rpsi-fav-icon" data-act="edit" title="修改标题">✎</button>' +
+        '<button class="rpsi-fav-icon" data-act="edit" title="修改">✎</button>' +
         '<button class="rpsi-fav-icon danger" data-act="del" title="删除">🗑</button>' +
         '</span>' +
         '</div>' +
@@ -1553,14 +1571,18 @@
       var body = card.querySelector('.rpsi-fav-body');
       body.textContent = fullText;
 
-      // 点标题区展开 / 收起正文
-      card.querySelector('.rpsi-fav-name').addEventListener('click', function (ev) {
-        ev.stopPropagation();
+      // 点整行展开 / 收起，直接看详细内容
+      card.querySelector('.rpsi-fav-top').addEventListener('click', function (ev) {
+        // 点在按钮上时不触发展开
+        if (ev.target.closest('button') || ev.target.type === 'checkbox') return;
         var folded = body.classList.toggle('folded');
         card.classList.toggle('open', !folded);
       });
 
-      // 多选
+      // 多选：只有进入多选模式才显示勾选框
+      if (!multiSelectMode) {
+        card.querySelector('.rpsi-fav-check').style.display = 'none';
+      }
       card.querySelector('.rpsi-fav-check').addEventListener('change', function (ev) {
         ev.stopPropagation();
         if (ev.target.checked) favChecked[fav.id] = true;
@@ -1576,7 +1598,7 @@
           title: '修改收藏',
           fields: [
             { key: 'title', label: '标题', value: fav.title },
-            { key: 'text', label: '正文', value: fullText },
+            { key: 'text', label: '正文', value: fullText, multiline: true, rows: 10 },
           ],
           confirmText: '保存',
         }).then(function (r) {
