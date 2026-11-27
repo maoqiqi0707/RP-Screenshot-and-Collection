@@ -4,93 +4,109 @@
  * 安装位置：SillyTavern/public/scripts/extensions/third-party/rp-share-image/
  * 同目录需要 manifest.json
  *
- * 功能：
- * - 在每条消息上加「选这段」，把想分享的段落收进分享篮
- * - 点悬浮球打开面板，预览、调版式、导出成图片
- * - 背景：护眼日间 / 护眼夜间 / 自定义上传
- * - 版式：宽版 / 竖版
- * - 名字屏蔽：原名 / 替换成自定义文字 / 马赛克
- * - 字体颜色可自选
+ * 交互：
+ * 1. 消息操作栏出现相机图标，点它进入选段模式
+ * 2. 在正文里拖选文字，出现 ✅ / ❌ 确认或取消
+ * 3. 确认后进入分享篮，可导出图片、可收藏
  *
- * 图片是用 canvas 重新排版画出来的，不是屏幕截图。
+ * 版式支持宽版、竖版、自定义宽高；支持一列、两列；详细设置可调行距、字距、字号、字体。
+ * 图片是 canvas 重新排版绘制，不是屏幕截图。
  */
 (function () {
   'use strict';
 
   var ROOT_ID = 'rp-share-image-root';
   var MODAL_ID = 'rp-share-image-modal';
+  var BAR_ID = 'rp-share-select-bar';
   var KEY_SETTINGS = 'rp_share_image_settings';
   var KEY_PICKED = 'rp_share_image_picked';
+  var KEY_FAVS = 'rp_share_image_favorites';
 
-  /* ------------------------------------------------------------ 设置 */
+  /* ============================================================ 设置 */
+
+  var FREE_FONTS = [
+    { id: 'sys', name: '系统默认', css: '-apple-system,"PingFang SC","Microsoft YaHei",sans-serif' },
+    { id: 'song', name: '宋体', css: '"SimSun","Songti SC",serif' },
+    { id: 'hei', name: '黑体', css: '"SimHei","Heiti SC",sans-serif' },
+    { id: 'kai', name: '楷体', css: '"KaiTi","Kaiti SC",serif' },
+    { id: 'fang', name: '仿宋', css: '"FangSong","Fangsong SC",serif' },
+    { id: 'yahei', name: '微软雅黑', css: '"Microsoft YaHei","PingFang SC",sans-serif' },
+    { id: 'mono', name: '等宽', css: '"Consolas","Courier New",monospace' },
+  ];
 
   var DEFAULTS = {
-    layout: 'wide', // wide | portrait
+    layout: 'wide', // wide | portrait | custom
+    customW: 1200,
+    customH: 1600,
+    columns: 1, // 1 | 2
     theme: 'day', // day | night | custom
     fontColor: '#3a3630',
-    /** 自定义背景的纯色底色 */
     customBgColor: '#2b2f36',
+    fontFamily: 'sys',
     nameMode: 'keep', // keep | replace | mosaic
     replaceText: '●●●',
-    /** 玩家自己填写的待屏蔽名字，用逗号分隔 */
     maskNames: '',
     padding: 28,
     fontSize: 17,
     lineHeight: 1.85,
+    letterSpacing: 0,
+    paragraphGap: 0.6,
   };
 
   var settings = loadSettings();
   var picked = loadPicked();
+  var favorites = loadFavorites();
+
+  var customFontCssUrl = null;
+
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {
+      console.warn('[RP分享图] 读取失败', key, e);
+    }
+    return fallback;
+  }
+
+  function saveJSON(key, val) {
+    try {
+      localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      console.warn('[RP分享图] 保存失败', key, e);
+    }
+  }
 
   function loadSettings() {
-    try {
-      var raw = localStorage.getItem(KEY_SETTINGS);
-      if (raw) {
-        var p = JSON.parse(raw);
-        var out = {};
-        for (var k in DEFAULTS) {
-          out[k] = p[k] !== undefined ? p[k] : DEFAULTS[k];
-        }
-        return out;
-      }
-    } catch (e) {
-      console.warn('[RP分享图] 读取设置失败', e);
+    var p = loadJSON(KEY_SETTINGS, {}) || {};
+    var out = {};
+    for (var k in DEFAULTS) {
+      out[k] = p[k] !== undefined ? p[k] : DEFAULTS[k];
     }
-    var fb = {};
-    for (var k2 in DEFAULTS) fb[k2] = DEFAULTS[k2];
-    return fb;
+    return out;
   }
 
   function saveSettings() {
-    try {
-      localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
-    } catch (e) {
-      /* 存储不可用不影响主流程 */
-    }
+    saveJSON(KEY_SETTINGS, settings);
   }
 
   function loadPicked() {
-    try {
-      var raw = localStorage.getItem(KEY_PICKED);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch (e) {
-      /* 忽略 */
-    }
-    return [];
+    var arr = loadJSON(KEY_PICKED, []);
+    return Array.isArray(arr) ? arr : [];
   }
-
   function savePicked() {
-    try {
-      localStorage.setItem(KEY_PICKED, JSON.stringify(picked));
-    } catch (e) {
-      /* 忽略 */
-    }
+    saveJSON(KEY_PICKED, picked);
   }
 
-  /* ------------------------------------------------------------ 数据 */
+  function loadFavorites() {
+    var arr = loadJSON(KEY_FAVS, []);
+    return Array.isArray(arr) ? arr : [];
+  }
+  function saveFavorites() {
+    saveJSON(KEY_FAVS, favorites);
+  }
+
+  /* ============================================================ 数据 */
 
   function getChat() {
     try {
@@ -100,74 +116,79 @@
     }
   }
 
-  function getUserName() {
-    try {
-      return SillyTavern.getContext().name1 || 'User';
-    } catch (e) {
-      return 'User';
-    }
-  }
-
-  /** 从消息里取出纯文本，去掉 HTML 标签，保留段落换行 */
-  function messageToText(mes) {
-    if (!mes) return '';
-    var tmp = document.createElement('div');
-    tmp.innerHTML = String(mes);
-    var text = tmp.textContent || tmp.innerText || '';
-    return text.replace(/\r\n/g, '\n').trim();
-  }
-
-  /* ------------------------------------------------------------ 样式 */
+  /* ============================================================ 样式 */
 
   function injectStyle() {
     if (document.getElementById(ROOT_ID + '-style')) return;
+
     var css = [
+      // 悬浮球
       '#' + ROOT_ID + '{position:fixed;z-index:2147483000;right:18px;bottom:110px;font-family:inherit;font-size:13px;color:#e4e4e7;user-select:none;touch-action:none}',
-      '#' + ROOT_ID + ' .rpsi-fab{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:grab;background:rgba(28,28,31,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 16px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}',
+      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(28,28,31,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 16px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}',
       '#' + ROOT_ID + ' .rpsi-fab svg{width:21px;height:21px;color:#c9c9d1}',
       '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#6fbf8b;color:#10201a;font-size:11px;font-weight:700;padding:0 5px;display:none}',
       '#' + ROOT_ID + ' .rpsi-badge.on{display:block}',
 
-      /* 消息上的选段按钮 */
-      '.rpsi-pick-btn{display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding:1px 7px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#d8d8de;font-size:11px;cursor:pointer;font-family:inherit;vertical-align:middle}',
-      '.rpsi-pick-btn:hover{background:rgba(0,0,0,.5)}',
-      '.rpsi-pick-btn.on{background:rgba(111,191,139,.28);border-color:rgba(111,191,139,.7);color:#9fe0b6}',
+      // 消息操作栏里的相机图标
+      '.rpsi-cam{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;cursor:pointer;opacity:.75;border-radius:4px}',
+      '.rpsi-cam:hover{opacity:1;background:rgba(255,255,255,.12)}',
+      '.rpsi-cam svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}',
 
-      /* 弹窗 */
+      // 选段模式的浮动确认条
+      '#' + BAR_ID + '{position:fixed;z-index:2147483002;display:none;align-items:center;gap:8px;padding:7px 11px;border-radius:22px;background:rgba(28,28,31,.97);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 22px rgba(0,0,0,.55);color:#e4e4e7;font-size:13px;font-family:inherit}',
+      '#' + BAR_ID + '.on{display:flex}',
+      '#' + BAR_ID + ' .rpsi-bar-ok,#' + BAR_ID + ' .rpsi-bar-no{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}',
+      '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(111,191,139,.25);color:#9fe0b6}',
+      '#' + BAR_ID + ' .rpsi-bar-no{background:rgba(194,80,80,.22);color:#e8a0a0}',
+      '#' + BAR_ID + ' .rpsi-bar-text{opacity:.75;font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+
+      // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
       '#' + MODAL_ID + '[hidden]{display:none}',
-      '#' + MODAL_ID + ' .rpsi-box{width:min(880px,94vw);max-height:92vh;overflow:auto;border-radius:14px;background:#1c1c20;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 48px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#1c1c20;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 48px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px}',
       '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}',
-      '#' + MODAL_ID + ' .rpsi-title{font-weight:600}',
-      '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:18px;cursor:pointer;opacity:.7;line-height:1}',
+      '#' + MODAL_ID + ' .rpsi-tabs{display:flex;gap:6px}',
+      '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-tab.on{color:#9fe0b6;background:rgba(111,191,139,.16);border-color:rgba(111,191,139,.4)}',
+      '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
       '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px}',
       '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
-      '#' + MODAL_ID + ' .rpsi-right{width:250px;flex:none}',
-
-      '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;max-height:52vh;border:1px solid rgba(255,255,255,.12);background:#111}',
+      '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
+      '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;max-height:60vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
       '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
-
-      '#' + MODAL_ID + ' .rpsi-group{margin-bottom:14px}',
-      '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.65;margin-bottom:6px}',
-      '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1)}',
-      '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 11px;border-radius:6px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-group{margin-bottom:13px}',
+      '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
+      '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
+      '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-seg button.on{color:#9fe0b6;background:rgba(111,191,139,.18);box-shadow:inset 0 0 0 1px rgba(111,191,139,.45)}',
-      '#' + MODAL_ID + ' input[type=text],#' + MODAL_ID + ' input[type=number]{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
-      '#' + MODAL_ID + ' .rpsi-file-label{display:block;padding:6px 10px;text-align:center;border-radius:6px;border:1px dashed rgba(255,255,255,.24);background:rgba(255,255,255,.05);font-size:12px;cursor:pointer}',
+      '#' + MODAL_ID + ' input[type=text],' + '#' + MODAL_ID + ' input[type=number],' + '#' + MODAL_ID + ' select{' +
+        'width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
+      '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-row2{display:flex;gap:8px}',
+      '#' + MODAL_ID + ' .rpsi-row2 > *{flex:1}',
+      '#' + MODAL_ID + ' .rpsi-file-label{display:block;padding:6px 10px;text-align:center;border-radius:6px;border:1px dashed rgba(255,255,255,.24);background:rgba(255,255,255,.05);font-size:12px;cursor:pointer;margin-top:6px}',
       '#' + MODAL_ID + ' .rpsi-file-label:hover{background:rgba(255,255,255,.1)}',
       '#' + MODAL_ID + ' .rpsi-file-label input{display:none}',
-      '#' + MODAL_ID + ' .rpsi-custom-bg{display:none}',
-      '#' + MODAL_ID + ' .rpsi-custom-bg.on{display:block}',
-      '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1)}',
+      '#' + MODAL_ID + ' .rpsi-hidden{display:none!important}',
+      '#' + MODAL_ID + ' .rpsi-hint{font-size:11px;opacity:.45;margin-top:4px;line-height:1.5}',
+      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-btn{padding:6px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
       '#' + MODAL_ID + ' .rpsi-btn:hover{background:rgba(255,255,255,.13)}',
       '#' + MODAL_ID + ' .rpsi-btn.primary{background:rgba(111,191,139,.22);border-color:rgba(111,191,139,.5);color:#a8e7c0}',
       '#' + MODAL_ID + ' .rpsi-btn.primary:hover{background:rgba(111,191,139,.32)}',
-      '#' + MODAL_ID + ' .rpsi-empty{padding:40px 0;text-align:center;opacity:.5;font-size:13px}',
-      '#' + MODAL_ID + ' .rpsi-list{font-size:12px;opacity:.7;margin-top:8px;line-height:1.7}',
+      '#' + MODAL_ID + ' .rpsi-empty{padding:44px 16px;text-align:center;opacity:.55;font-size:13px;line-height:1.9}',
+      '#' + MODAL_ID + ' .rpsi-fav-list{max-height:60vh;overflow:auto}',
+      '#' + MODAL_ID + ' .rpsi-fav{border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:10px 12px;margin-bottom:9px;background:rgba(255,255,255,.03)}',
+      '#' + MODAL_ID + ' .rpsi-fav-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}',
+      '#' + MODAL_ID + ' .rpsi-fav-name{font-weight:600;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-fav-meta{font-size:11px;opacity:.5}',
+      '#' + MODAL_ID + ' .rpsi-fav-preview{font-size:12px;opacity:.65;line-height:1.6;max-height:52px;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}',
+      '#' + MODAL_ID + ' .rpsi-fav-acts{display:flex;gap:7px}',
+      '#' + MODAL_ID + ' .rpsi-mini{padding:3px 10px;border-radius:6px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit}',
+      '#' + MODAL_ID + ' .rpsi-mini:hover{background:rgba(255,255,255,.12)}',
+      '#' + MODAL_ID + ' .rpsi-mini.danger{border-color:rgba(194,80,80,.4);color:#e8a0a0}',
 
-      '@media (max-width:720px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
+      '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
       '@media (max-width:640px){#' + ROOT_ID + '{right:10px;bottom:auto;top:35vh}}',
     ].join('\n');
 
@@ -177,9 +198,32 @@
     document.head.appendChild(el);
   }
 
-  /* ------------------------------------------------------------ 版式与配色 */
+  /* ============================================================ 字号字体 */
 
-  function getBg(theme, w, h, ctx) {
+  function currentFontCss() {
+    if (settings.fontFamily === 'uploaded' && customFontCssUrl) {
+      return '"RpsiCustom",' + FREE_FONTS[0].css;
+    }
+    for (var i = 0; i < FREE_FONTS.length; i++) {
+      if (FREE_FONTS[i].id === settings.fontFamily) return FREE_FONTS[i].css;
+    }
+    return FREE_FONTS[0].css;
+  }
+
+  /* ============================================================ 画图 */
+
+  function canvasSize() {
+    if (settings.layout === 'portrait') return { w: 1080, h: 1440 };
+    if (settings.layout === 'custom') {
+      return {
+        w: Math.max(320, Math.min(4000, Math.round(settings.customW) || 1200)),
+        h: Math.max(320, Math.min(6000, Math.round(settings.customH) || 1600)),
+      };
+    }
+    return { w: 1600, h: 900 };
+  }
+
+  function getBgGradient(theme, w, h, ctx) {
     if (theme === 'night') {
       var g1 = ctx.createLinearGradient(0, 0, 0, h);
       g1.addColorStop(0, '#1f2328');
@@ -192,68 +236,90 @@
     return g2;
   }
 
-  function canvasSize(layout) {
-    if (layout === 'portrait') return { w: 1080, h: 1440 };
-    return { w: 1600, h: 900 };
-  }
-
-  /* ------------------------------------------------------------ 画图 */
-
   /**
-   * 把选中的段落画成图片。
-   * 文字按画布宽度自动换行，高度随内容增长后再裁剪/扩展。
+   * 把分享篮里的段落画到画布上。
+   * 支持一列 / 两列；两列时按段落顺序轮流分到左右两侧。
    */
-  function drawImage(canvas, customBgImg) {
-    var size = canvasSize(settings.layout);
+  function drawImage(canvas, customBgImg, texts) {
+    var size = canvasSize();
     canvas.width = size.w;
 
     var ctx = canvas.getContext('2d');
-    var padding = settings.padding;
+    var pad = settings.padding;
     var fontSize = settings.fontSize;
     var lineH = Math.round(fontSize * settings.lineHeight);
-    var maxWidth = size.w - padding * 2;
+    var gap = Math.round(lineH * settings.paragraphGap);
+    var font = fontSize + 'px ' + currentFontCss();
+    var letterSpacing = settings.letterSpacing || 0;
 
-    var font = fontSize + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    var colCount = settings.columns === 2 ? 2 : 1;
+    var colGap = colCount === 2 ? Math.round(pad * 1.2) : 0;
+    var colWidth = Math.floor((size.w - pad * 2 - colGap * (colCount - 1)) / colCount);
 
-    // 第一遍：量出总高度
     ctx.font = font;
-    var lines = [];
-    for (var i = 0; i < picked.length; i++) {
-      var block = picked[i].text || '';
-      var paras = block.split(/\n+/);
-      for (var p = 0; p < paras.length; p++) {
-        var wrapped = wrapText(ctx, paras[p], maxWidth);
-        for (var w = 0; w < wrapped.length; w++) lines.push({ text: wrapped[w], gap: 0 });
-        if (p < paras.length - 1) lines.push({ text: '', gap: lineH * 0.4 });
+
+    // 把文本按段落拆开，再分配到各列
+    var blocks = [];
+    for (var i = 0; i < texts.length; i++) {
+      blocks.push({ id: texts[i].id, text: texts[i].text });
+    }
+
+    var columns = [];
+    for (var c = 0; c < colCount; c++) columns.push([]);
+
+    if (colCount === 1) {
+      columns[0] = blocks;
+    } else {
+      // 两列：先粗略平均分配段数
+      var perCol = Math.ceil(blocks.length / 2);
+      columns[0] = blocks.slice(0, perCol);
+      columns[1] = blocks.slice(perCol);
+    }
+
+    // 逐列排版并量高
+    var rendered = [];
+    for (var ci = 0; ci < colCount; ci++) {
+      var lines = [];
+      var colBlocks = columns[ci];
+      for (var bi = 0; bi < colBlocks.length; bi++) {
+        var paras = String(colBlocks[bi].text).split(/\n+/);
+        for (var pi = 0; pi < paras.length; pi++) {
+          var wrapped = wrapText(ctx, paras[pi], colWidth, letterSpacing);
+          for (var wi = 0; wi < wrapped.length; wi++) {
+            lines.push({ text: wrapped[wi], h: lineH });
+          }
+          if (pi < paras.length - 1) lines.push({ text: '', h: gap });
+        }
+        if (bi < colBlocks.length - 1) lines.push({ text: '', h: gap });
       }
-      // 段落之间留空
-      if (i < picked.length - 1) lines.push({ text: '', gap: lineH * 0.8 });
+      rendered.push(lines);
     }
 
-    var contentH = padding * 2;
-    for (var l = 0; l < lines.length; l++) {
-      contentH += lines[l].text === '' ? lines[l].gap : lineH;
+    var maxColH = 0;
+    for (var r = 0; r < rendered.length; r++) {
+      var hSum = 0;
+      for (var l = 0; l < rendered[r].length; l++) hSum += rendered[r][l].h;
+      if (hSum > maxColH) maxColH = hSum;
     }
 
-    var h = Math.max(settings.layout === 'portrait' ? size.h : 600, contentH);
+    var contentH = maxColH + pad * 2;
+    var minH = settings.layout === 'custom' ? size.h : 560;
+    var h = Math.max(minH, contentH);
     canvas.height = h;
 
     // 背景
     if (settings.theme === 'custom' && customBgImg) {
-      // 按 cover 方式铺满
       var scale = Math.max(canvas.width / customBgImg.width, h / customBgImg.height);
       var dw = customBgImg.width * scale;
       var dh = customBgImg.height * scale;
       ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
-      // 压一层半透明，保证文字可读
       ctx.fillStyle = settings.fontColor === '#3a3630' ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
       ctx.fillRect(0, 0, canvas.width, h);
     } else if (settings.theme === 'custom') {
-      // 自定义但没有上传图片时，用玩家选的色盘作为纯色底
       ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
       ctx.fillRect(0, 0, canvas.width, h);
     } else {
-      ctx.fillStyle = getBg(settings.theme, canvas.width, h, ctx);
+      ctx.fillStyle = getBgGradient(settings.theme, canvas.width, h, ctx);
       ctx.fillRect(0, 0, canvas.width, h);
     }
 
@@ -262,43 +328,60 @@
     ctx.fillStyle = settings.fontColor;
     ctx.textBaseline = 'top';
 
-    var y = padding;
-    for (var k = 0; k < lines.length; k++) {
-      var item = lines[k];
-      if (item.text === '') {
-        y += item.gap;
-        continue;
+    for (var col = 0; col < rendered.length; col++) {
+      var x = pad + col * (colWidth + colGap);
+      var y = pad;
+      var linesOfCol = rendered[col];
+      for (var k = 0; k < linesOfCol.length; k++) {
+        var item = linesOfCol[k];
+        if (item.text === '') {
+          y += item.h;
+          continue;
+        }
+        drawLine(ctx, item.text, x, y, letterSpacing);
+        y += item.h;
       }
-      ctx.fillText(item.text, padding, y);
-      y += lineH;
     }
   }
 
-  /** 简单的按字符宽度换行，兼容中英文混排 */
-  function wrapText(ctx, text, maxWidth) {
+  /** 单行绘制，支持字距 */
+  function drawLine(ctx, text, x, y, letterSpacing) {
+    if (!letterSpacing) {
+      ctx.fillText(text, x, y);
+      return;
+    }
+    var cx = x;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + letterSpacing;
+    }
+  }
+
+  /** 按字符宽度换行，兼容中英文混排 */
+  function wrapText(ctx, text, maxWidth, letterSpacing) {
     if (!text) return [''];
     var out = [];
     var line = '';
+    var lineWidth = 0;
     for (var i = 0; i < text.length; i++) {
       var ch = text[i];
-      var test = line + ch;
-      if (ctx.measureText(test).width > maxWidth && line !== '') {
+      var w = ctx.measureText(ch).width + (letterSpacing || 0);
+      if (lineWidth + w > maxWidth && line !== '') {
         out.push(line);
         line = ch;
+        lineWidth = w;
       } else {
-        line = test;
+        line += ch;
+        lineWidth += w;
       }
     }
     if (line !== '') out.push(line);
     return out;
   }
 
-  /* ------------------------------------------------------------ 名字处理 */
+  /* ============================================================ 名字屏蔽 */
 
-  /**
-   * 把要屏蔽的名字整理成数组。
-   * 玩家在输入框里用逗号、顿号或换行分隔，可以填任意多个名字。
-   */
   function parseNames(raw) {
     if (!raw) return [];
     return String(raw)
@@ -311,17 +394,11 @@
       });
   }
 
-  /**
-   * 按设置屏蔽名字。
-   * 屏蔽名单由玩家自己填，不依赖酒馆里的用户名，谁都能填、填几个都行。
-   */
   function applyNameMask(text) {
     if (settings.nameMode === 'keep') return text;
-
     var names = parseNames(settings.maskNames);
     if (!names.length) return text;
 
-    // 长的名字先替换，避免短名字把长名字拆坏
     names.sort(function (a, b) {
       return b.length - a.length;
     });
@@ -341,20 +418,57 @@
     return out;
   }
 
-  /* ------------------------------------------------------------ 拖选正文 */
+  /* ============================================================ 选段模式 */
 
-  /**
-   * 玩家在正文里用鼠标或手指拖选一段文字后，
-   * 会自动把这段加入分享篮，同时弹一个提示，避免误以为没选上。
-   */
-  function handleTextSelection() {
+  var selectMode = false;
+  var pendingSelection = null;
+
+  function buildSelectBar() {
+    if (document.getElementById(BAR_ID)) return;
+    var bar = document.createElement('div');
+    bar.id = BAR_ID;
+    bar.innerHTML =
+      '<span class="rpsi-bar-text">拖选正文</span>' +
+      '<button class="rpsi-bar-ok" type="button" title="确认">✔</button>' +
+      '<button class="rpsi-bar-no" type="button" title="取消">✕</button>';
+    document.body.appendChild(bar);
+
+    bar.querySelector('.rpsi-bar-ok').addEventListener('click', function () {
+      confirmSelection();
+    });
+    bar.querySelector('.rpsi-bar-no').addEventListener('click', function () {
+      cancelSelection();
+    });
+  }
+
+  function enterSelectMode() {
+    selectMode = true;
+    pendingSelection = null;
+    var bar = document.getElementById(BAR_ID);
+    if (bar) {
+      bar.querySelector('.rpsi-bar-text').textContent = '拖选正文';
+      bar.classList.add('on');
+      // 默认贴在屏幕下方中间
+      bar.style.left = '50%';
+      bar.style.transform = 'translateX(-50%)';
+      bar.style.bottom = '24px';
+      bar.style.top = 'auto';
+    }
+    var s = window.getSelection();
+    if (s) s.removeAllRanges();
+    if (typeof toastr !== 'undefined') {
+      toastr.info('现在可以拖选正文了', '', { timeOut: 1400 });
+    }
+  }
+
+  function onSelectionChange() {
+    if (!selectMode) return;
     var sel = window.getSelection();
     if (!sel || sel.isCollapsed) return;
 
     var text = String(sel).replace(/\r\n/g, '\n').trim();
     if (!text) return;
 
-    // 只处理酒馆消息正文里的选区，别的地方选字不归本插件管
     var anchor = sel.anchorNode;
     var mesNode = anchor && anchor.parentElement ? anchor.parentElement.closest('.mes[mesid]') : null;
     if (!mesNode) return;
@@ -362,37 +476,113 @@
     var id = Number(mesNode.getAttribute('mesid'));
     if (isNaN(id)) return;
 
-    // 已经选过完全一样的片段就不重复添加
-    for (var i = 0; i < picked.length; i++) {
-      if (picked[i].id === id && picked[i].text === text) return;
+    pendingSelection = { id: id, text: text };
+
+    var bar = document.getElementById(BAR_ID);
+    if (bar) {
+      var short = text.length > 24 ? text.slice(0, 24) + '…' : text;
+      bar.querySelector('.rpsi-bar-text').textContent = '已选 ' + text.length + ' 字：' + short;
+      // 跟随选区位置，避免遮住正在看的地方
+      try {
+        var rect = sel.getRangeAt(0).getBoundingClientRect();
+        var barW = bar.offsetWidth || 220;
+        var left = rect.left + rect.width / 2 - barW / 2;
+        left = Math.max(8, Math.min(window.innerWidth - barW - 8, left));
+        bar.style.left = left + 'px';
+        bar.style.transform = 'none';
+        bar.style.top = Math.max(8, rect.top - 54) + 'px';
+        bar.style.bottom = 'auto';
+      } catch (e) {
+        /* 取不到位置就用默认位置 */
+      }
     }
+  }
 
-    picked.push({ id: id, text: text });
+  function confirmSelection() {
+    if (!pendingSelection) {
+      if (typeof toastr !== 'undefined') toastr.info('还没有拖选任何文字');
+      return;
+    }
+    picked.push({ id: pendingSelection.id, text: pendingSelection.text });
     picked.sort(function (a, b) {
-      if (a.id !== b.id) return a.id - b.id;
-      return 0;
+      return a.id - b.id;
     });
-
     savePicked();
     updateBadge();
     refreshModalIfOpen();
 
+    pendingSelection = null;
+    var bar = document.getElementById(BAR_ID);
+    if (bar) bar.querySelector('.rpsi-bar-text').textContent = '已加入，继续拖选或关闭';
+    var s = window.getSelection();
+    if (s) s.removeAllRanges();
+
     if (typeof toastr !== 'undefined') {
-      toastr.info('已加入分享篮，共 ' + picked.length + ' 段', '', { timeOut: 1500 });
+      toastr.success('已加入分享篮，共 ' + picked.length + ' 段', '', { timeOut: 1300 });
     }
   }
 
-  function onSelectionMouseUp(ev) {
-    // 稍微延迟，等浏览器把选区最终确定下来
-    setTimeout(function () {
-      if (modalEl && !modalEl.hidden) return; // 面板开着时不算
-      handleTextSelection();
-    }, 10);
+  function cancelSelection() {
+    pendingSelection = null;
+    selectMode = false;
+    var bar = document.getElementById(BAR_ID);
+    if (bar) bar.classList.remove('on');
+    var s = window.getSelection();
+    if (s) s.removeAllRanges();
   }
 
-  /* ------------------------------------------------------------ 悬浮球 */
+  /* ============================================================ 相机图标 */
 
-  var fabEl = null;
+  function decorateMessages() {
+    var mesNodes = document.querySelectorAll('.mes[mesid]');
+    for (var i = 0; i < mesNodes.length; i++) {
+      var node = mesNodes[i];
+      if (node.querySelector('.rpsi-cam')) continue;
+
+      // 挂在消息操作栏里，找不到就退回正文容器
+      var host =
+        node.querySelector('.mes_buttons') ||
+        node.querySelector('.mes_edit_buttons') ||
+        node.querySelector('.mes_block') ||
+        node.querySelector('.mes_text');
+      if (!host) continue;
+
+      var cam = document.createElement('div');
+      cam.className = 'rpsi-cam interactable';
+      cam.title = '选这段做分享图';
+      cam.innerHTML =
+        '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>' +
+        '<circle cx="12" cy="13" r="4"/>' +
+        '</svg>';
+
+      cam.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        enterSelectMode();
+      });
+
+      host.appendChild(cam);
+    }
+  }
+
+  var observer = null;
+  function startObserver() {
+    if (observer) return;
+    observer = new MutationObserver(function () {
+      decorateMessages();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+  function stopObserver() {
+    if (observer) {
+      observer.disconnect();
+      observer = null;
+    }
+  }
+
+  /* ============================================================ 悬浮球 */
+
   var badgeEl = null;
 
   function buildFab() {
@@ -404,19 +594,15 @@
     root.innerHTML =
       '<div class="rpsi-fab" title="RP 分享图">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
-      '<rect x="3" y="3" width="18" height="18" rx="3"/>' +
-      '<circle cx="8.5" cy="8.5" r="1.6"/>' +
-      '<path d="M21 15l-5-5L5 21"/>' +
+      '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/>' +
       '</svg>' +
       '<span class="rpsi-badge">0</span>' +
       '</div>';
 
     document.body.appendChild(root);
-    fabEl = root.querySelector('.rpsi-fab');
     badgeEl = root.querySelector('.rpsi-badge');
-
-    fabEl.addEventListener('click', function () {
-      openModal();
+    root.querySelector('.rpsi-fab').addEventListener('click', function () {
+      openModal('share');
     });
 
     updateBadge();
@@ -428,11 +614,12 @@
     badgeEl.classList.toggle('on', picked.length > 0);
   }
 
-  /* ------------------------------------------------------------ 弹窗 */
+  /* ============================================================ 弹窗 */
 
   var modalEl = null;
   var previewCanvas = null;
   var customBgImg = null;
+  var currentTab = 'share';
 
   function buildModal() {
     var old = document.getElementById(MODAL_ID);
@@ -443,19 +630,39 @@
     el.hidden = true;
     el.innerHTML =
       '<div class="rpsi-box">' +
-      '<div class="rpsi-head"><span class="rpsi-title">RP 分享图</span>' +
-      '<button class="rpsi-x" type="button">×</button></div>' +
+      '<div class="rpsi-head">' +
+      '<div class="rpsi-tabs">' +
+      '<button class="rpsi-tab on" type="button" data-tab="share">截图分享</button>' +
+      '<button class="rpsi-tab" type="button" data-tab="fav">收藏</button>' +
+      '</div>' +
+      '<button class="rpsi-x" type="button">×</button>' +
+      '</div>' +
+
+      // 分享页
+      '<div class="rpsi-pane" data-pane="share">' +
       '<div class="rpsi-body">' +
-      '<div class="rpsi-left"><div class="rpsi-preview-wrap"><canvas></canvas></div>' +
-      '<div class="rpsi-list"></div></div>' +
+      '<div class="rpsi-left"><div class="rpsi-preview-wrap"><canvas></canvas></div></div>' +
       '<div class="rpsi-right">' +
-      // 版式
+
       '<div class="rpsi-group"><div class="rpsi-label">版式</div>' +
       '<div class="rpsi-seg" data-key="layout">' +
       '<button type="button" data-val="wide">宽版</button>' +
       '<button type="button" data-val="portrait">竖版</button>' +
+      '<button type="button" data-val="custom">自定义</button>' +
+      '</div>' +
+      '<div class="rpsi-custom-size" style="margin-top:7px">' +
+      '<div class="rpsi-row2">' +
+      '<input type="number" class="rpsi-cw" min="320" max="4000" placeholder="宽" />' +
+      '<input type="number" class="rpsi-ch" min="320" max="6000" placeholder="高" />' +
       '</div></div>' +
-      // 背景
+      '</div>' +
+
+      '<div class="rpsi-group"><div class="rpsi-label">分栏</div>' +
+      '<div class="rpsi-seg" data-key="columns">' +
+      '<button type="button" data-val="1">一列</button>' +
+      '<button type="button" data-val="2">两列</button>' +
+      '</div></div>' +
+
       '<div class="rpsi-group"><div class="rpsi-label">背景</div>' +
       '<div class="rpsi-seg" data-key="theme">' +
       '<button type="button" data-val="day">护眼日间</button>' +
@@ -466,15 +673,13 @@
       '<label class="rpsi-file-label">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" /></label>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
       '<input type="color" class="rpsi-bgcolor" />' +
-      '</div>' +
-      '</div>' +
-      // 文字颜色
+      '</div></div>' +
+
       '<div class="rpsi-group"><div class="rpsi-label">文字颜色</div>' +
-      '<input type="color" class="rpsi-color" />' +
-      '</div>' +
-      // 名字
+      '<input type="color" class="rpsi-color" /></div>' +
+
       '<div class="rpsi-group"><div class="rpsi-label">屏蔽哪些名字</div>' +
-      '<input type="text" class="rpsi-names" placeholder="填名字，多个用逗号分隔" />' +
+      '<input type="text" class="rpsi-names" placeholder="多个用逗号分隔" />' +
       '<div class="rpsi-label" style="margin:8px 0 6px">怎么屏蔽</div>' +
       '<div class="rpsi-seg" data-key="nameMode">' +
       '<button type="button" data-val="keep">不屏蔽</button>' +
@@ -483,61 +688,100 @@
       '</div>' +
       '<input type="text" class="rpsi-replace" placeholder="替换成什么" style="margin-top:6px" />' +
       '</div>' +
-      // 字号
+
+      '<button class="rpsi-btn rpsi-toggle-adv" type="button" style="width:100%;margin-bottom:12px">详细设置 ▾</button>' +
+
+      '<div class="rpsi-adv rpsi-hidden">' +
       '<div class="rpsi-group"><div class="rpsi-label">字号</div>' +
-      '<input type="number" class="rpsi-fontsize" min="12" max="40" />' +
+      '<input type="number" class="rpsi-fontsize" min="10" max="48" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">行距（倍数）</div>' +
+      '<input type="number" class="rpsi-lineheight" min="1" max="3" step="0.05" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">字距（像素）</div>' +
+      '<input type="number" class="rpsi-letterspacing" min="-2" max="12" step="0.5" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">段间距（倍数）</div>' +
+      '<input type="number" class="rpsi-paragap" min="0" max="2" step="0.1" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">边距（像素）</div>' +
+      '<input type="number" class="rpsi-padding" min="8" max="120" /></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">字体</div>' +
+      '<select class="rpsi-fontfamily"></select>' +
+      '<label class="rpsi-file-label">上传字体<input type="file" accept=".ttf,.otf,.woff,.woff2" class="rpsi-font-file" /></label>' +
+      '<div class="rpsi-hint">仅支持 .ttf / .otf / .woff / .woff2 格式。中文字体文件通常较大，加载需要几秒。</div>' +
       '</div>' +
+      '</div>' +
+
       '</div>' +
       '</div>' +
       '<div class="rpsi-actions">' +
-      '<button class="rpsi-btn rpsi-clear" type="button">清空选择</button>' +
+      '<button class="rpsi-btn rpsi-clear" type="button">清空</button>' +
+      '<button class="rpsi-btn rpsi-fav-add" type="button">收藏</button>' +
       '<button class="rpsi-btn" type="button" data-act="close">关闭</button>' +
       '<button class="rpsi-btn primary rpsi-save" type="button">保存图片</button>' +
       '</div>' +
+      '</div>' +
+
+      // 收藏页
+      '<div class="rpsi-pane rpsi-hidden" data-pane="fav">' +
+      '<div style="padding:16px"><div class="rpsi-fav-list"></div></div>' +
+      '<div class="rpsi-actions">' +
+      '<button class="rpsi-btn" type="button" data-act="close">关闭</button>' +
+      '</div>' +
+      '</div>' +
+
       '</div>';
 
     document.body.appendChild(el);
     modalEl = el;
     previewCanvas = el.querySelector('canvas');
 
+    // 标签切换
+    el.querySelectorAll('.rpsi-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        switchTab(tab.getAttribute('data-tab'));
+      });
+    });
+
     el.querySelector('.rpsi-x').addEventListener('click', closeModal);
-    el.querySelector('[data-act="close"]').addEventListener('click', closeModal);
+    el.querySelectorAll('[data-act="close"]').forEach(function (b) {
+      b.addEventListener('click', closeModal);
+    });
+
     el.querySelector('.rpsi-clear').addEventListener('click', function () {
       picked = [];
       savePicked();
       updateBadge();
-      refreshModalIfOpen();
+      redraw();
     });
-    el.querySelector('.rpsi-save').addEventListener('click', saveImage);
+
+    el.querySelector('.rpsi-save').addEventListener('click', function () {
+      saveImage();
+    });
+
+    el.querySelector('.rpsi-fav-add').addEventListener('click', addFavorite);
+
+    // 详细设置折叠
+    el.querySelector('.rpsi-toggle-adv').addEventListener('click', function () {
+      var adv = el.querySelector('.rpsi-adv');
+      var hidden = adv.classList.toggle('rpsi-hidden');
+      this.textContent = hidden ? '详细设置 ▾' : '详细设置 ▴';
+    });
 
     // 分段按钮
-    var segs = el.querySelectorAll('.rpsi-seg');
-    Array.prototype.forEach.call(segs, function (seg) {
+    el.querySelectorAll('.rpsi-seg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
       seg.addEventListener('click', function (ev) {
         var btn = ev.target.closest('button');
         if (!btn) return;
-        settings[key] = btn.getAttribute('data-val');
+        var raw = btn.getAttribute('data-val');
+        settings[key] = key === 'columns' ? Number(raw) : raw;
         saveSettings();
         syncControls();
         redraw();
       });
     });
 
+    // 颜色
     el.querySelector('.rpsi-color').addEventListener('input', function (ev) {
       settings.fontColor = ev.target.value;
-      saveSettings();
-      redraw();
-    });
-
-    el.querySelector('.rpsi-names').addEventListener('input', function (ev) {
-      settings.maskNames = ev.target.value;
-      saveSettings();
-      redraw();
-    });
-
-    el.querySelector('.rpsi-replace').addEventListener('input', function (ev) {
-      settings.replaceText = ev.target.value;
       saveSettings();
       redraw();
     });
@@ -545,21 +789,64 @@
     el.querySelector('.rpsi-bgcolor').addEventListener('input', function (ev) {
       settings.customBgColor = ev.target.value;
       settings.theme = 'custom';
-      // 选色盘时清掉已上传的图片，以纯色为准
       customBgImg = null;
       saveSettings();
       syncControls();
       redraw();
     });
 
-    el.querySelector('.rpsi-fontsize').addEventListener('change', function (ev) {
-      var v = Number(ev.target.value);
-      settings.fontSize = isFinite(v) && v >= 12 && v <= 40 ? v : DEFAULTS.fontSize;
-      ev.target.value = String(settings.fontSize);
+    // 尺寸
+    el.querySelector('.rpsi-cw').addEventListener('change', function (ev) {
+      settings.customW = clamp(Number(ev.target.value), 320, 4000, 1200);
+      ev.target.value = settings.customW;
+      settings.layout = 'custom';
+      saveSettings();
+      syncControls();
+      redraw();
+    });
+    el.querySelector('.rpsi-ch').addEventListener('change', function (ev) {
+      settings.customH = clamp(Number(ev.target.value), 320, 6000, 1600);
+      ev.target.value = settings.customH;
+      settings.layout = 'custom';
+      saveSettings();
+      syncControls();
+      redraw();
+    });
+
+    // 名字
+    el.querySelector('.rpsi-names').addEventListener('input', function (ev) {
+      settings.maskNames = ev.target.value;
+      saveSettings();
+      redraw();
+    });
+    el.querySelector('.rpsi-replace').addEventListener('input', function (ev) {
+      settings.replaceText = ev.target.value;
       saveSettings();
       redraw();
     });
 
+    // 详细参数
+    bindNumber(el.querySelector('.rpsi-fontsize'), 'fontSize', 10, 48, 1);
+    bindNumber(el.querySelector('.rpsi-lineheight'), 'lineHeight', 1, 3, 0.05);
+    bindNumber(el.querySelector('.rpsi-letterspacing'), 'letterSpacing', -2, 12, 0.5);
+    bindNumber(el.querySelector('.rpsi-paragap'), 'paragraphGap', 0, 2, 0.1);
+    bindNumber(el.querySelector('.rpsi-padding'), 'padding', 8, 120, 1);
+
+    // 字体下拉
+    var sel = el.querySelector('.rpsi-fontfamily');
+    FREE_FONTS.forEach(function (f) {
+      var opt = document.createElement('option');
+      opt.value = f.id;
+      opt.textContent = f.name;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function () {
+      settings.fontFamily = sel.value;
+      saveSettings();
+      redraw();
+    });
+
+    // 背景图上传
     el.querySelector('.rpsi-bg-file').addEventListener('change', function (ev) {
       var file = ev.target.files && ev.target.files[0];
       if (!file) return;
@@ -573,143 +860,317 @@
           syncControls();
           redraw();
         };
+        img.onerror = function () {
+          if (typeof toastr !== 'undefined') toastr.error('图片读取失败');
+        };
         img.src = reader.result;
       };
       reader.readAsDataURL(file);
     });
+
+    // 字体上传
+    el.querySelector('.rpsi-font-file').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var name = 'RpsiCustom';
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var face = new FontFace(name, reader.result);
+          face
+            .load()
+            .then(function (loaded) {
+              document.fonts.add(loaded);
+              customFontCssUrl = name;
+              settings.fontFamily = 'uploaded';
+              saveSettings();
+              syncControls();
+              redraw();
+              if (typeof toastr !== 'undefined') toastr.success('字体已加载：' + file.name);
+            })
+            .catch(function () {
+              if (typeof toastr !== 'undefined') toastr.error('这个字体文件无法加载');
+            });
+        } catch (e) {
+          if (typeof toastr !== 'undefined') toastr.error('当前浏览器不支持自定义字体');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
   }
 
-  function syncControls() {
+  function clamp(v, lo, hi, fallback) {
+    if (!isFinite(v)) return fallback;
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function bindNumber(input, key, lo, hi, step) {
+    input.addEventListener('change', function () {
+      var v = Number(input.value);
+      settings[key] = clamp(v, lo, hi, DEFAULTS[key]);
+      input.value = String(settings[key]);
+      saveSettings();
+      redraw();
+    });
+    input.step = String(step);
+  }
+
+  function switchTab(name) {
+    currentTab = name;
     if (!modalEl) return;
-
-    var segs = modalEl.querySelectorAll('.rpsi-seg');
-    Array.prototype.forEach.call(segs, function (seg) {
-      var key = seg.getAttribute('data-key');
-      var btns = seg.querySelectorAll('button');
-      Array.prototype.forEach.call(btns, function (b) {
-        b.classList.toggle('on', b.getAttribute('data-val') === settings[key]);
-      });
+    modalEl.querySelectorAll('.rpsi-tab').forEach(function (t) {
+      t.classList.toggle('on', t.getAttribute('data-tab') === name);
     });
-
-    modalEl.querySelector('.rpsi-color').value = settings.fontColor;
-    modalEl.querySelector('.rpsi-replace').value = settings.replaceText;
-    modalEl.querySelector('.rpsi-fontsize').value = String(settings.fontSize);
-    modalEl.querySelector('.rpsi-names').value = settings.maskNames || '';
-    modalEl.querySelector('.rpsi-bgcolor').value = settings.customBgColor || DEFAULTS.customBgColor;
-
-    // 只有选中"自定义"背景时才显示上传与色盘
-    var customBox = modalEl.querySelector('.rpsi-custom-bg');
-    if (customBox) customBox.classList.toggle('on', settings.theme === 'custom');
-  }
-
-  function redraw() {
-    if (!previewCanvas) return;
-
-    if (!picked.length) {
-      var wrap = modalEl.querySelector('.rpsi-preview-wrap');
-      wrap.innerHTML =
-        '<div class="rpsi-empty">在正文里拖选想分享的文字，会自动加到这里<br><span style="opacity:.7;font-size:12px">右下角圆形按钮上的数字就是已选段数</span></div>';
-      modalEl.querySelector('.rpsi-list').textContent = '';
-      return;
-    }
-
-    var wrap2 = modalEl.querySelector('.rpsi-preview-wrap');
-    if (!wrap2.querySelector('canvas')) {
-      wrap2.innerHTML = '<canvas></canvas>';
-      previewCanvas = wrap2.querySelector('canvas');
-    }
-
-    // 应用名字屏蔽
-    var masked = picked.map(function (item) {
-      return { id: item.id, text: applyNameMask(item.text) };
+    modalEl.querySelectorAll('.rpsi-pane').forEach(function (p) {
+      p.classList.toggle('rpsi-hidden', p.getAttribute('data-pane') !== name);
     });
-
-    var saved = picked;
-    picked = masked;
-    try {
-      drawImage(previewCanvas, customBgImg);
-    } finally {
-      picked = saved;
-    }
-
-    var list = picked
-      .map(function (it, i) {
-        return i + 1 + '. 第 ' + (it.id + 1) + ' 楼';
-      })
-      .join('　');
-    modalEl.querySelector('.rpsi-list').textContent = list;
-  }
-
-  function refreshModalIfOpen() {
-    if (modalEl && !modalEl.hidden) {
+    if (name === 'fav') renderFavorites();
+    else {
       syncControls();
       redraw();
     }
   }
 
-  function openModal() {
+  function syncControls() {
+    if (!modalEl) return;
+
+    modalEl.querySelectorAll('.rpsi-seg').forEach(function (seg) {
+      var key = seg.getAttribute('data-key');
+      seg.querySelectorAll('button').forEach(function (b) {
+        var val = b.getAttribute('data-val');
+        var cur = settings[key];
+        b.classList.toggle('on', String(val) === String(cur));
+      });
+    });
+
+    modalEl.querySelector('.rpsi-color').value = settings.fontColor;
+    modalEl.querySelector('.rpsi-bgcolor').value = settings.customBgColor || DEFAULTS.customBgColor;
+    modalEl.querySelector('.rpsi-names').value = settings.maskNames || '';
+    modalEl.querySelector('.rpsi-replace').value = settings.replaceText;
+    modalEl.querySelector('.rpsi-cw').value = settings.customW;
+    modalEl.querySelector('.rpsi-ch').value = settings.customH;
+
+    modalEl.querySelector('.rpsi-fontsize').value = settings.fontSize;
+    modalEl.querySelector('.rpsi-lineheight').value = settings.lineHeight;
+    modalEl.querySelector('.rpsi-letterspacing').value = settings.letterSpacing;
+    modalEl.querySelector('.rpsi-paragap').value = settings.paragraphGap;
+    modalEl.querySelector('.rpsi-padding').value = settings.padding;
+    modalEl.querySelector('.rpsi-fontfamily').value = settings.fontFamily;
+
+    modalEl.querySelector('.rpsi-custom-size').classList.toggle('rpsi-hidden', settings.layout !== 'custom');
+    modalEl.querySelector('.rpsi-custom-bg').classList.toggle('rpsi-hidden', settings.theme !== 'custom');
+  }
+
+  function maskedTexts() {
+    return picked.map(function (item) {
+      return { id: item.id, text: applyNameMask(item.text) };
+    });
+  }
+
+  function redraw() {
+    if (!modalEl) return;
+    var wrap = modalEl.querySelector('.rpsi-preview-wrap');
+
+    if (!picked.length) {
+      wrap.innerHTML = '<div class="rpsi-empty">还没有内容<br>点消息操作栏的相机图标，再拖选正文</div>';
+      return;
+    }
+
+    if (!wrap.querySelector('canvas')) {
+      wrap.innerHTML = '<canvas></canvas>';
+      previewCanvas = wrap.querySelector('canvas');
+    }
+
+    try {
+      drawImage(previewCanvas, customBgImg, maskedTexts());
+    } catch (e) {
+      console.error('[RP分享图] 绘制失败', e);
+    }
+  }
+
+  function refreshModalIfOpen() {
+    if (modalEl && !modalEl.hidden) {
+      if (currentTab === 'share') redraw();
+      else renderFavorites();
+    }
+  }
+
+  function openModal(tab) {
     if (!modalEl) buildModal();
     modalEl.hidden = false;
-    syncControls();
-    redraw();
+    switchTab(tab || 'share');
   }
 
   function closeModal() {
     if (modalEl) modalEl.hidden = true;
+    cancelSelection();
+  }
+
+  /* ============================================================ 收藏 */
+
+  function addFavorite() {
+    if (!picked.length) {
+      if (typeof toastr !== 'undefined') toastr.info('先选内容再收藏');
+      return;
+    }
+    var name = window.prompt('给这条收藏起个名字', '收藏 ' + (favorites.length + 1));
+    if (name === null) return;
+
+    favorites.unshift({
+      id: String(Date.now()),
+      name: name || '未命名',
+      time: new Date().toLocaleString(),
+      items: picked.map(function (it) {
+        return { id: it.id, text: it.text };
+      }),
+      settings: JSON.parse(JSON.stringify(settings)),
+    });
+    saveFavorites();
+    if (typeof toastr !== 'undefined') toastr.success('已收藏');
+    renderFavorites();
+  }
+
+  function renderFavorites() {
+    if (!modalEl) return;
+    var list = modalEl.querySelector('.rpsi-fav-list');
+
+    if (!favorites.length) {
+      list.innerHTML = '<div class="rpsi-empty">还没有收藏<br>选好内容后点「收藏」</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    favorites.forEach(function (fav) {
+      var card = document.createElement('div');
+      card.className = 'rpsi-fav';
+
+      var preview = fav.items
+        .map(function (it) {
+          return it.text;
+        })
+        .join(' / ')
+        .slice(0, 90);
+
+      card.innerHTML =
+        '<div class="rpsi-fav-top"><span class="rpsi-fav-name"></span>' +
+        '<span class="rpsi-fav-meta"></span></div>' +
+        '<div class="rpsi-fav-preview"></div>' +
+        '<div class="rpsi-fav-acts">' +
+        '<button class="rpsi-mini" data-act="load">打开</button>' +
+        '<button class="rpsi-mini" data-act="share">直接分享</button>' +
+        '<button class="rpsi-mini danger" data-act="del">删除</button>' +
+        '</div>';
+
+      card.querySelector('.rpsi-fav-name').textContent = fav.name;
+      card.querySelector('.rpsi-fav-meta').textContent = fav.time + ' · ' + fav.items.length + ' 段';
+      card.querySelector('.rpsi-fav-preview').textContent = preview;
+
+      card.querySelector('[data-act="load"]').addEventListener('click', function () {
+        picked = fav.items.map(function (it) {
+          return { id: it.id, text: it.text };
+        });
+        // 同时套用它当时保存的版式设置
+        for (var k in fav.settings) {
+          if (fav.settings.hasOwnProperty(k)) settings[k] = fav.settings[k];
+        }
+        savePicked();
+        saveSettings();
+        updateBadge();
+        switchTab('share');
+      });
+
+      card.querySelector('[data-act="share"]').addEventListener('click', function () {
+        var savedPicked = picked;
+        var savedSettings = JSON.parse(JSON.stringify(settings));
+        picked = fav.items.map(function (it) {
+          return { id: it.id, text: it.text };
+        });
+        for (var k2 in fav.settings) {
+          if (fav.settings.hasOwnProperty(k2)) settings[k2] = fav.settings[k2];
+        }
+        try {
+          var tmp = document.createElement('canvas');
+          drawImage(tmp, null, maskedTexts());
+          downloadCanvas(tmp);
+        } catch (e) {
+          if (typeof toastr !== 'undefined') toastr.error('导出失败');
+        }
+        picked = savedPicked;
+        settings = savedSettings;
+      });
+
+      card.querySelector('[data-act="del"]').addEventListener('click', function () {
+        if (!window.confirm('删除收藏「' + fav.name + '」？')) return;
+        favorites = favorites.filter(function (f) {
+          return f.id !== fav.id;
+        });
+        saveFavorites();
+        renderFavorites();
+      });
+
+      list.appendChild(card);
+    });
+  }
+
+  /* ============================================================ 导出 */
+
+  function downloadCanvas(canvas) {
+    canvas.toBlob(function (blob) {
+      if (!blob) {
+        if (typeof toastr !== 'undefined') toastr.error('导出失败');
+        return;
+      }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'RP分享图-' + Date.now() + '.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 4000);
+      if (typeof toastr !== 'undefined') toastr.success('已保存');
+    }, 'image/png');
   }
 
   function saveImage() {
     if (!picked.length) {
-      toastr.info('还没有选段落');
+      if (typeof toastr !== 'undefined') toastr.info('先选内容');
       return;
     }
     try {
-      previewCanvas.toBlob(function (blob) {
-        if (!blob) {
-          toastr.error('导出失败');
-          return;
-        }
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        var stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-        a.href = url;
-        a.download = 'RP分享图-' + stamp + '.png';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () {
-          URL.revokeObjectURL(url);
-        }, 3000);
-        toastr.success('已保存到下载文件夹');
-      }, 'image/png');
+      drawImage(previewCanvas, customBgImg, maskedTexts());
+      downloadCanvas(previewCanvas);
     } catch (e) {
       console.error('[RP分享图] 导出失败', e);
-      toastr.error('导出失败，可能是背景图跨域');
+      if (typeof toastr !== 'undefined') toastr.error('导出失败');
     }
   }
 
-  /* ------------------------------------------------------------ 启动 */
+  /* ============================================================ 启动 */
 
   function init() {
     injectStyle();
     buildFab();
     buildModal();
+    buildSelectBar();
+    decorateMessages();
+    startObserver();
 
-    // 拖选正文即加入分享篮
-    document.addEventListener('mouseup', onSelectionMouseUp);
-    document.addEventListener('touchend', onSelectionMouseUp);
+    document.addEventListener('selectionchange', onSelectionChange);
 
     window.addEventListener('pagehide', destroy, { once: true });
     console.log('[RP分享图] 插件已加载');
   }
 
   function destroy() {
-    document.removeEventListener('mouseup', onSelectionMouseUp);
-    document.removeEventListener('touchend', onSelectionMouseUp);
-    var r = document.getElementById(ROOT_ID);
-    if (r) r.remove();
-    var m = document.getElementById(MODAL_ID);
-    if (m) m.remove();
+    stopObserver();
+    document.removeEventListener('selectionchange', onSelectionChange);
+    [ROOT_ID, MODAL_ID, BAR_ID].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
     var s = document.getElementById(ROOT_ID + '-style');
     if (s) s.remove();
   }
