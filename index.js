@@ -36,8 +36,8 @@
 
   var DEFAULTS = {
     layout: 'portrait', // portrait = 默认竖版 | custom = 自定义
-    customW: 1200,
-    customH: 1600,
+    customW: 800,
+    customH: 2000,
     columns: 1, // 1 | 2
     theme: 'day', // day | night | custom
     fontColor: '#2b2620',
@@ -164,6 +164,7 @@
       '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;max-height:60vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
       '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
+      '#rp-share-image-modal .rpsi-size-label{font-size:11px;opacity:.5;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-group{margin-bottom:13px}',
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
@@ -1015,13 +1016,25 @@
     el.querySelectorAll('.rpsi-seg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
       seg.addEventListener('click', function (ev) {
-        var btn = ev.target.closest('button');
-        if (!btn) return;
+        // 用 closest 向上找按钮，兼容点中按钮内部文字的情况
+        var btn = ev.target.closest ? ev.target.closest('button') : null;
+        if (!btn || !seg.contains(btn)) return;
         var raw = btn.getAttribute('data-val');
+        if (raw === null) return;
         settings[key] = key === 'columns' ? Number(raw) : raw;
         saveSettings();
         syncControls();
         redraw();
+
+        // 选到自定义尺寸时，把宽高框露出来并聚焦，给出明确反馈
+        if (key === 'layout' && raw === 'custom') {
+          var sizeBox = el.querySelector('.rpsi-custom-size');
+          if (sizeBox) {
+            sizeBox.classList.remove('rpsi-hidden');
+            var wInput = sizeBox.querySelector('.rpsi-cw');
+            if (wInput) setTimeout(function () { wInput.focus(); }, 30);
+          }
+        }
       });
     });
 
@@ -1229,9 +1242,24 @@
 
     try {
       drawImage(previewCanvas, customBgImg, maskedTexts());
+      // 把实际画布尺寸显示出来，切到自定义时能直观看到变化
+      updateSizeLabel();
     } catch (e) {
       console.error('[RP分享图] 绘制失败', e);
     }
+  }
+
+  /** 在预览上方显示当前画布尺寸 */
+  function updateSizeLabel() {
+    if (!modalEl || !previewCanvas) return;
+    var label = modalEl.querySelector('.rpsi-size-label');
+    if (!label) {
+      var wrap = modalEl.querySelector('.rpsi-preview-wrap');
+      label = document.createElement('div');
+      label.className = 'rpsi-size-label';
+      wrap.parentElement.insertBefore(label, wrap);
+    }
+    label.textContent = previewCanvas.width + ' × ' + previewCanvas.height;
   }
 
   function refreshModalIfOpen() {
