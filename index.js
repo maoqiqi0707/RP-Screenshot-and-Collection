@@ -637,19 +637,16 @@
   function onParagraphClick(ev) {
     if (!selectMode) return;
 
-    // 取最内层的可点元素。若外层容器也带 rpsi-pickable，
-    // closest 会命中外层导致选中整条消息，这里改为只取内层。
+    // 点到的可能是文本节点，没有 closest，先归一化到元素
     var hit = ev.target;
-    var el = null;
-    if (hit && hit.closest) {
-      var inner = hit.closest('.rpsi-pickable');
-      if (inner) {
-        // 如果命中元素内部还有 rpsi-pickable，说明点到了容器，改用里面的段落
-        var deeper = inner.querySelector('.rpsi-pickable');
-        el = deeper || inner;
-      }
-    }
+    if (hit && hit.nodeType === 3) hit = hit.parentElement;
+    if (!hit || !hit.closest) return;
+
+    // 优先取最内层的可点元素，避免外层容器把整条消息选中
+    var el = hit.closest('.rpsi-pickable');
     if (!el) return;
+    var inner = el.querySelector('.rpsi-pickable');
+    if (inner) el = inner;
 
     // 点的是相机或确认条上的按钮，不处理
     if (ev.target.closest('.rpsi-cam')) return;
@@ -783,8 +780,12 @@
     var actions = node.querySelector('.mes_actions, .mes-buttons, .mes_buttons_extra');
     if (actions) return actions;
 
-    // 最后才退回消息块，至少能出现
-    return node.querySelector('.mes_block') || null;
+    // 再退回消息块
+    var block = node.querySelector('.mes_block');
+    if (block) return block;
+
+    // 最后退回整条消息，保证相机一定出现
+    return node;
   }
 
   /**
