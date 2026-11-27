@@ -1,0 +1,9 @@
+{
+  "display_name": "RP截图",
+  "loading_order": 110,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "author": "",
+  "version": "1.0.0"
+}
