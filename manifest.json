@@ -1,9 +1,9 @@
 {
-  "display_name": "RP截图",
+  "display_name": "猫咪的故事书",
   "loading_order": 110,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "author": "",
-  "version": "1.0.0"
+  "version": "1.5.0"
 }

@@ -129,11 +129,11 @@
       '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#6fbf8b;color:#10201a;font-size:11px;font-weight:700;padding:0 5px;display:none}',
       '#' + ROOT_ID + ' .rpsi-badge.on{display:block}',
 
-      // 消息操作栏里的相机图标：半透明、悬停才明显，跟酒馆原有按钮质感一致
-      '.rpsi-cam{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;cursor:pointer;opacity:.35;border-radius:5px;transition:opacity .15s,background .15s;color:inherit;flex:none;margin-left:4px}',
-      '.mes:hover .rpsi-cam{opacity:.7}',
-      '.rpsi-cam:hover{opacity:1!important;background:rgba(128,128,128,.22)}',
-      '.rpsi-cam svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}',
+      // 消息操作栏里的相机图标：与酒馆原有小按钮同尺寸、同透明度、同悬停效果，
+      // 不额外加边框和边距，让它看起来本来就是这排按钮的一员
+      '.rpsi-cam{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;cursor:pointer;opacity:.5;border-radius:3px;transition:opacity .15s,background .15s;color:inherit;flex:none;margin:0 2px;vertical-align:middle}',
+      '.mes .rpsi-cam:hover,.rpsi-cam:hover{opacity:.9;background:transparent}',
+      '.rpsi-cam svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}',
 
       // 选段模式：正文加淡底提示，选中文字用柔和高亮
       'body.rpsi-selecting .mes_text{cursor:crosshair;background:rgba(111,191,139,.07);border-radius:4px;transition:background .2s}',
@@ -593,13 +593,10 @@
       var node = mesNodes[i];
       if (node.querySelector('.rpsi-cam')) continue;
 
-      // 挂在消息操作栏里，找不到就退回正文容器
-      var host =
-        node.querySelector('.mes_buttons') ||
-        node.querySelector('.mes_edit_buttons') ||
-        node.querySelector('.mes_block') ||
-        node.querySelector('.mes_text');
-      if (!host) continue;
+      // 找消息右下角那排图标（... / 放大镜 / 铅笔）所在的容器，
+      // 把相机插进去，让它跟那排图标并排，而不是另外挂一个位置
+      var iconRow = findIconRow(node);
+      if (!iconRow) continue;
 
       var cam = document.createElement('div');
       cam.className = 'rpsi-cam interactable';
@@ -610,14 +607,42 @@
         '<circle cx="12" cy="13" r="4"/>' +
         '</svg>';
 
-      cam.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        enterSelectMode();
-      });
-
-      host.appendChild(cam);
+      // 插在那排图标的最右边，紧跟铅笔后面
+      iconRow.appendChild(cam);
     }
+  }
+
+  /**
+   * 定位消息里那排小图标。
+   * 酒馆不同版本结构不同，这里按特征逐个尝试，取第一个能装下按钮的容器。
+   */
+  function findIconRow(node) {
+    // 有 mes_buttons 就用它，相机直接并进这一排
+    var candidate = node.querySelector('.mes_buttons');
+    if (candidate) return candidate;
+
+    // 退一步：找包含"编辑"或"更多"按钮的父容器
+    var editBtn = node.querySelector('.mes_edit, [title*="Edit"], [title*="编辑"]');
+    if (editBtn && editBtn.parentElement) return editBtn.parentElement;
+
+    // 再退一步：右下角那排图标的通用容器
+    var actions = node.querySelector('.mes_actions, .mes-buttons, .mes_buttons_extra');
+    if (actions) return actions;
+
+    // 最后才退回消息块，至少能出现
+    return node.querySelector('.mes_block') || null;
+  }
+
+  /**
+   * 相机点击统一走事件委托绑在 document 上。
+   * 之前逐个绑在元素上，容易被酒馆的点击处理吞掉或在节点重建后失效。
+   */
+  function onDocumentClick(ev) {
+    var cam = ev.target && ev.target.closest ? ev.target.closest('.rpsi-cam') : null;
+    if (!cam) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    enterSelectMode();
   }
 
   var observer = null;
@@ -766,6 +791,7 @@
       '</div>' +
       '</div>' +
       '<div class="rpsi-actions">' +
+      '<button class="rpsi-btn rpsi-start-select" type="button">开始选段</button>' +
       '<button class="rpsi-btn rpsi-clear" type="button">清空</button>' +
       '<button class="rpsi-btn rpsi-fav-add" type="button">收藏</button>' +
       '<button class="rpsi-btn" type="button" data-act="close">关闭</button>' +
@@ -811,6 +837,12 @@
     });
 
     el.querySelector('.rpsi-fav-add').addEventListener('click', addFavorite);
+
+    // 面板里的备用入口：关掉面板直接进入选段模式
+    el.querySelector('.rpsi-start-select').addEventListener('click', function () {
+      closeModal();
+      setTimeout(enterSelectMode, 120);
+    });
 
     // 详细设置折叠
     el.querySelector('.rpsi-toggle-adv').addEventListener('click', function () {
@@ -1406,6 +1438,8 @@
     // 拖选结束后主动读取选区。selectionchange 在酒馆里可能不触发，故不用它。
     document.addEventListener('mouseup', onSelectionChange);
     document.addEventListener('touchend', onSelectionChange);
+    // 相机点击走事件委托，避免逐元素绑定失效
+    document.addEventListener('click', onDocumentClick, true);
 
     window.addEventListener('pagehide', destroy, { once: true });
     console.log('[RP分享图] 插件已加载');
@@ -1415,6 +1449,7 @@
     stopObserver();
     document.removeEventListener('mouseup', onSelectionChange);
     document.removeEventListener('touchend', onSelectionChange);
+    document.removeEventListener('click', onDocumentClick, true);
     exitSelectHighlight();
     [ROOT_ID, MODAL_ID, BAR_ID].forEach(function (id) {
       var el = document.getElementById(id);
