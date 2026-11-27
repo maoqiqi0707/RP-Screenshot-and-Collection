@@ -1067,12 +1067,12 @@
       redraw();
     });
 
-    // 详细参数
-    bindNumber(el.querySelector('.rpsi-fontsize'), 'fontSize', 10, 48, 1);
-    bindNumber(el.querySelector('.rpsi-lineheight'), 'lineHeight', 1, 3, 0.05);
-    bindNumber(el.querySelector('.rpsi-letterspacing'), 'letterSpacing', -2, 12, 0.5);
-    bindNumber(el.querySelector('.rpsi-paragap'), 'paragraphGap', 0, 2, 0.1);
-    bindNumber(el.querySelector('.rpsi-padding'), 'padding', 8, 120, 1);
+    // 详细参数已移到「详细设置」里，这里只在元素存在时才绑定
+    bindNumberSafe(el, '.rpsi-fontsize', 'fontSize', 10, 48, 1);
+    bindNumberSafe(el, '.rpsi-lineheight', 'lineHeight', 1, 3, 0.05);
+    bindNumberSafe(el, '.rpsi-letterspacing', 'letterSpacing', -2, 12, 0.5);
+    bindNumberSafe(el, '.rpsi-paragap', 'paragraphGap', 0, 2, 0.1);
+    bindNumberSafe(el, '.rpsi-padding', 'padding', 8, 120, 1);
 
     // 字体下拉
     var sel = el.querySelector('.rpsi-fontfamily');
@@ -1110,40 +1110,19 @@
       reader.readAsDataURL(file);
     });
 
-    // 字体上传
-    el.querySelector('.rpsi-font-file').addEventListener('change', function (ev) {
-      var file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      var name = 'RpsiCustom';
-      var reader = new FileReader();
-      reader.onload = function () {
-        try {
-          var face = new FontFace(name, reader.result);
-          face
-            .load()
-            .then(function (loaded) {
-              document.fonts.add(loaded);
-              customFontCssUrl = name;
-              settings.fontFamily = 'uploaded';
-              saveSettings();
-              syncControls();
-              redraw();
-              if (typeof toastr !== 'undefined') toastr.success('字体已加载：' + file.name);
-            })
-            .catch(function () {
-              if (typeof toastr !== 'undefined') toastr.error('这个字体文件无法加载');
-            });
-        } catch (e) {
-          if (typeof toastr !== 'undefined') toastr.error('当前浏览器不支持自定义字体');
-        }
-      };
-      reader.readAsArrayBuffer(file);
-    });
+
   }
 
   function clamp(v, lo, hi, fallback) {
     if (!isFinite(v)) return fallback;
     return Math.max(lo, Math.min(hi, v));
+  }
+
+  /** 元素不存在时跳过绑定，避免空引用把初始化流程打断 */
+  function bindNumberSafe(root, sel, key, lo, hi, step) {
+    var inp = root.querySelector(sel);
+    if (!inp) return;
+    bindNumber(inp, key, lo, hi, step);
   }
 
   function bindNumber(input, key, lo, hi, step) {
@@ -1185,22 +1164,28 @@
       });
     });
 
-    modalEl.querySelector('.rpsi-color').value = settings.fontColor;
-    modalEl.querySelector('.rpsi-bgcolor').value = settings.customBgColor || DEFAULTS.customBgColor;
-    modalEl.querySelector('.rpsi-names').value = settings.maskNames || '';
-    modalEl.querySelector('.rpsi-replace').value = settings.replaceText;
-    modalEl.querySelector('.rpsi-cw').value = settings.customW;
-    modalEl.querySelector('.rpsi-ch').value = settings.customH;
+    // 逐个设置控件值。元素在详细设置里被移动过，必须判空，
+    // 否则 querySelector 返回 null 会让整个同步流程抛错，连带插件失效。
+    function setVal(sel, val) {
+      var el = modalEl.querySelector(sel);
+      if (el) el.value = val;
+    }
 
-    modalEl.querySelector('.rpsi-fontsize').value = settings.fontSize;
-    modalEl.querySelector('.rpsi-lineheight').value = settings.lineHeight;
-    modalEl.querySelector('.rpsi-letterspacing').value = settings.letterSpacing;
-    modalEl.querySelector('.rpsi-paragap').value = settings.paragraphGap;
-    modalEl.querySelector('.rpsi-padding').value = settings.padding;
-    modalEl.querySelector('.rpsi-fontfamily').value = settings.fontFamily;
+    setVal('.rpsi-color', settings.fontColor);
+    setVal('.rpsi-bgcolor', settings.customBgColor || DEFAULTS.customBgColor);
+    setVal('.rpsi-names', settings.maskNames || '');
+    setVal('.rpsi-replace', settings.replaceText);
+    setVal('.rpsi-cw', settings.customW);
+    setVal('.rpsi-ch', settings.customH);
 
-    modalEl.querySelector('.rpsi-custom-size').classList.toggle('rpsi-hidden', settings.layout !== 'custom');
-    modalEl.querySelector('.rpsi-custom-bg').classList.toggle('rpsi-hidden', settings.theme !== 'custom');
+    function toggleHidden(sel, hidden) {
+      var el = modalEl.querySelector(sel);
+      if (el) el.classList.toggle('rpsi-hidden', hidden);
+    }
+
+    toggleHidden('.rpsi-custom-size', settings.layout !== 'custom');
+    toggleHidden('.rpsi-custom-bg', settings.theme !== 'custom');
+
     renderBgThumb();
   }
 
