@@ -1,4 +1,4 @@
-/**
+﻿/**
  * RP 分享图插件
  *
  * 安装位置：SillyTavern/public/scripts/extensions/third-party/rp-share-image/
@@ -124,38 +124,40 @@
     var css = [
       // 悬浮球
       '#' + ROOT_ID + '{position:fixed;z-index:2147483000;right:18px;bottom:110px;font-family:inherit;font-size:13px;color:#e4e4e7;user-select:none;touch-action:none}',
-      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(28,28,31,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 16px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}',
+      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(20,18,12,.97);border:1px solid rgba(212,175,55,.35);box-shadow:0 4px 16px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}',
       '#' + ROOT_ID + ' .rpsi-fab svg{width:21px;height:21px;color:#c9c9d1}',
-      '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#6fbf8b;color:#10201a;font-size:11px;font-weight:700;padding:0 5px;display:none}',
+      '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#d4af37;color:#2a2109;font-size:11px;font-weight:700;padding:0 5px;display:none}',
       '#' + ROOT_ID + ' .rpsi-badge.on{display:block}',
 
-      // 消息操作栏里的相机图标：与酒馆原有小按钮同尺寸、同透明度、同悬停效果，
-      // 不额外加边框和边距，让它看起来本来就是这排按钮的一员
-      '.rpsi-cam{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;cursor:pointer;opacity:.5;border-radius:3px;transition:opacity .15s,background .15s;color:inherit;flex:none;margin:0 2px;vertical-align:middle}',
-      '.mes .rpsi-cam:hover,.rpsi-cam:hover{opacity:.9;background:transparent}',
-      '.rpsi-cam svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}',
+      // 消息操作栏里的相机图标：与那排小图标同尺寸，不被裁切
+      '.rpsi-cam{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;min-width:20px;min-height:20px;cursor:pointer;opacity:.55;border-radius:3px;transition:opacity .15s;color:inherit;flex:none;margin:0 2px;padding:0;vertical-align:middle;overflow:visible;line-height:0}',
+      '.rpsi-cam:hover{opacity:1}',
+      '.rpsi-cam svg{width:16px;height:16px;display:block;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;overflow:visible}',
 
-      // 选段模式：正文加淡底提示，选中文字用柔和高亮
-      'body.rpsi-selecting .mes_text{cursor:crosshair;background:rgba(111,191,139,.07);border-radius:4px;transition:background .2s}',
-      'body.rpsi-selecting .mes_text ::selection,body.rpsi-selecting .mes_text::selection{background:rgba(111,191,139,.45);color:inherit}',
-      'body.rpsi-selecting .mes_text ::-moz-selection,body.rpsi-selecting .mes_text::-moz-selection{background:rgba(111,191,139,.45);color:inherit}',
+      // 选段模式：点一下段落即选中，用括号和底色标出来
+      'body.rpsi-selecting .mes_text{cursor:pointer;transition:background .2s}',
+      '.rpsi-pickable{position:relative;cursor:pointer;border-radius:4px;transition:background .15s,box-shadow .15s}',
+      'body.rpsi-selecting .rpsi-pickable:hover{background:rgba(212,175,55,.12)}',
+      '.rpsi-pickable.rpsi-on{background:rgba(212,175,55,.22);box-shadow:inset 3px 0 0 #d4af37,inset -3px 0 0 #d4af37}',
+      '.rpsi-pickable.rpsi-on::before{content:"{";position:absolute;left:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
+      '.rpsi-pickable.rpsi-on::after{content:"}";position:absolute;right:2px;top:50%;transform:translateY(-50%);font-size:1.9em;line-height:1;color:#d4af37;font-weight:300;pointer-events:none}',
 
       // 选段模式的浮动确认条
-      '#' + BAR_ID + '{position:fixed;z-index:2147483002;display:none;align-items:center;gap:8px;padding:7px 11px;border-radius:22px;background:rgba(28,28,31,.97);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 22px rgba(0,0,0,.55);color:#e4e4e7;font-size:13px;font-family:inherit}',
+      '#' + BAR_ID + '{position:fixed;z-index:2147483002;display:none;align-items:center;gap:8px;padding:7px 11px;border-radius:22px;background:rgba(20,18,12,.98);border:1px solid rgba(212,175,55,.4);box-shadow:0 6px 22px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px;font-family:inherit}',
       '#' + BAR_ID + '.on{display:flex}',
       '#' + BAR_ID + ' .rpsi-bar-ok,#' + BAR_ID + ' .rpsi-bar-no{width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}',
-      '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(111,191,139,.25);color:#9fe0b6}',
+      '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(212,175,55,.25);color:#e8cf8a}',
       '#' + BAR_ID + ' .rpsi-bar-no{background:rgba(194,80,80,.22);color:#e8a0a0}',
       '#' + BAR_ID + ' .rpsi-bar-text{opacity:.75;font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
 
       // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
       '#' + MODAL_ID + '[hidden]{display:none}',
-      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#1c1c20;border:1px solid rgba(255,255,255,.12);box-shadow:0 16px 48px rgba(0,0,0,.6);color:#e4e4e7;font-size:13px}',
-      '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)}',
+      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#14120c;border:1px solid rgba(212,175,55,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(212,175,55,.08);color:#ede6d4;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(212,175,55,.22)}',
       '#' + MODAL_ID + ' .rpsi-tabs{display:flex;gap:6px}',
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-tab.on{color:#9fe0b6;background:rgba(111,191,139,.16);border-color:rgba(111,191,139,.4)}',
+      '#' + MODAL_ID + ' .rpsi-tab.on{color:#e8cf8a;background:rgba(212,175,55,.16);border-color:rgba(212,175,55,.4)}',
       '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
       '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px}',
       '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
@@ -166,7 +168,7 @@
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-seg button.on{color:#9fe0b6;background:rgba(111,191,139,.18);box-shadow:inset 0 0 0 1px rgba(111,191,139,.45)}',
+      '#' + MODAL_ID + ' .rpsi-seg button.on{color:#e8cf8a;background:rgba(212,175,55,.18);box-shadow:inset 0 0 0 1px rgba(212,175,55,.45)}',
       '#' + MODAL_ID + ' input[type=text],' + '#' + MODAL_ID + ' input[type=number],' + '#' + MODAL_ID + ' select{' +
         'width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
       '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
@@ -177,18 +179,18 @@
       '#' + MODAL_ID + ' .rpsi-file-label input{display:none}',
       '#' + MODAL_ID + ' .rpsi-hidden{display:none!important}',
       '#' + MODAL_ID + ' .rpsi-hint{font-size:11px;opacity:.45;margin-top:4px;line-height:1.5}',
-      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
+      '#' + MODAL_ID + ' .rpsi-actions{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(212,175,55,.22);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-btn{padding:6px 16px;border-radius:7px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:inherit}',
       '#' + MODAL_ID + ' .rpsi-btn:hover{background:rgba(255,255,255,.13)}',
-      '#' + MODAL_ID + ' .rpsi-btn.primary{background:rgba(111,191,139,.22);border-color:rgba(111,191,139,.5);color:#a8e7c0}',
-      '#' + MODAL_ID + ' .rpsi-btn.primary:hover{background:rgba(111,191,139,.32)}',
+      '#' + MODAL_ID + ' .rpsi-btn.primary{background:rgba(212,175,55,.22);border-color:rgba(212,175,55,.5);color:#e8cf8a}',
+      '#' + MODAL_ID + ' .rpsi-btn.primary:hover{background:rgba(212,175,55,.32)}',
       '#' + MODAL_ID + ' .rpsi-empty{padding:44px 16px;text-align:center;opacity:.55;font-size:13px;line-height:1.9}',
       '#' + MODAL_ID + ' .rpsi-fav-list{max-height:60vh;overflow:auto}',
       '#' + MODAL_ID + ' .rpsi-fav-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px}',
       '#' + MODAL_ID + ' .rpsi-fav-toolbar select{flex:1;width:auto}',
       '#' + MODAL_ID + ' .rpsi-fav{border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:10px 12px;margin-bottom:9px;background:rgba(255,255,255,.03)}',
       '#' + MODAL_ID + ' .rpsi-fav-top{display:flex;align-items:center;gap:8px;cursor:pointer}',
-      '#' + MODAL_ID + ' .rpsi-fav-top input[type=checkbox]{width:14px;height:14px;flex:none;cursor:pointer;accent-color:#6fbf8b}',
+      '#' + MODAL_ID + ' .rpsi-fav-top input[type=checkbox]{width:14px;height:14px;flex:none;cursor:pointer;accent-color:#d4af37}',
       '#' + MODAL_ID + ' .rpsi-fav-name{font-weight:600;font-size:13px;flex:none;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-fav-name::before{content:"▸ ";opacity:.5}',
       '#' + MODAL_ID + ' .rpsi-fav.open .rpsi-fav-name::before{content:"▾ "}',
@@ -198,7 +200,7 @@
       '#' + MODAL_ID + ' .rpsi-fav-icon{background:none;border:none;cursor:pointer;color:inherit;opacity:.5;font-size:13px;padding:2px 4px;line-height:1;border-radius:4px}',
       '#' + MODAL_ID + ' .rpsi-fav-icon:hover{opacity:1;background:rgba(255,255,255,.12)}',
       '#' + MODAL_ID + ' .rpsi-fav-icon.danger:hover{background:rgba(194,80,80,.25)}',
-      '#' + MODAL_ID + ' .rpsi-fav.checked{border-color:rgba(111,191,139,.5);background:rgba(111,191,139,.07)}',
+      '#' + MODAL_ID + ' .rpsi-fav.checked{border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.07)}',
       '#' + MODAL_ID + ' .rpsi-fav-body{font-size:12px;opacity:.8;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);max-height:320px;overflow:auto}',
       '#' + MODAL_ID + ' .rpsi-fav-body.folded{display:none}',
       '#' + MODAL_ID + ' .rpsi-fav-acts{display:flex;gap:7px;margin-top:2px}',
@@ -446,9 +448,9 @@
     var bar = document.createElement('div');
     bar.id = BAR_ID;
     bar.innerHTML =
-      '<span class="rpsi-bar-text">拖选正文</span>' +
-      '<button class="rpsi-bar-ok" type="button" title="选中这一段">✔</button>' +
-      '<button class="rpsi-bar-no" type="button" title="取消选择">✕</button>';
+      '<span class="rpsi-bar-text">点一下要选的段落</span>' +
+      '<button class="rpsi-bar-ok" type="button" title="完成">✔</button>' +
+      '<button class="rpsi-bar-no" type="button" title="退出选段">✕</button>';
     document.body.appendChild(bar);
 
     bar.querySelector('.rpsi-bar-ok').addEventListener('click', function (ev) {
@@ -463,13 +465,17 @@
     });
   }
 
-  /** 进入选段模式时给正文加个淡高亮，告诉玩家"现在可以拖了" */
+  /** 进入选段模式时给正文加提示状态 */
   function enterSelectHighlight() {
     document.body.classList.add('rpsi-selecting');
   }
 
   function exitSelectHighlight() {
     document.body.classList.remove('rpsi-selecting');
+    // 退出时清掉所有临时选中标记，但已加入分享篮的不动
+    document.querySelectorAll('.rpsi-pickable.rpsi-on').forEach(function (el) {
+      if (!el.classList.contains('rpsi-in-basket')) el.classList.remove('rpsi-on');
+    });
   }
 
   function enterSelectMode() {
@@ -478,7 +484,7 @@
     enterSelectHighlight();
     var bar = document.getElementById(BAR_ID);
     if (bar) {
-      bar.querySelector('.rpsi-bar-text').textContent = '拖选正文';
+      bar.querySelector('.rpsi-bar-text').textContent = '点一下要选的段落';
       bar.classList.add('on');
       bar.style.left = '50%';
       bar.style.transform = 'translateX(-50%)';
@@ -488,91 +494,126 @@
     var s = window.getSelection();
     if (s) s.removeAllRanges();
     if (typeof toastr !== 'undefined') {
-      toastr.info('现在可以拖选正文了', '', { timeOut: 1400 });
+      toastr.info('点一下要分享的段落，再点一次取消', '', { timeOut: 1800 });
     }
   }
 
   /**
-   * 读取当前选区。
-   *
-   * 不用 selectionchange 事件，它在酒馆里可能不触发；
-   * 改为在鼠标松开或手指抬起时主动读一次，这样最可靠。
+   * 给消息正文拆成可点击的段落。
+   * 每个段落元素加上 rpsi-pickable，点了就选中 / 取消。
    */
-  function onSelectionChange() {
-    if (!selectMode) return;
-    var sel = window.getSelection();
-    if (!sel || sel.isCollapsed) return;
+  function markParagraphs() {
+    var texts = document.querySelectorAll('.mes[mesid] .mes_text');
+    for (var i = 0; i < texts.length; i++) {
+      var box = texts[i];
+      if (box.getAttribute('data-rpsi-marked') === '1') continue;
+      box.setAttribute('data-rpsi-marked', '1');
 
-    var text = String(sel).replace(/\r\n/g, '\n').trim();
-    if (!text) return;
+      var children = Array.prototype.slice.call(box.children);
+      var hasBlock = children.some(function (c) {
+        return /^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName);
+      });
 
-    // 取选区所在的元素，兼容文本节点作为锚点的情况
-    var anchor = sel.anchorNode;
-    var anchorEl = null;
-    if (anchor) {
-      anchorEl = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+      if (hasBlock) {
+        // 本身是块级结构，直接给每个块加标记
+        children.forEach(function (c) {
+          if (/^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName)) {
+            c.classList.add('rpsi-pickable');
+          }
+        });
+      } else {
+        // 纯文本：整体作为一个可点段落
+        box.classList.add('rpsi-pickable');
+      }
     }
-    if (!anchorEl) return;
+  }
 
-    var mesNode = anchorEl.closest ? anchorEl.closest('.mes[mesid]') : null;
+  /**
+   * 点击某一段：切换选中状态。
+   * 选中时立即加入分享篮，取消时从分享篮移除。
+   */
+  function onParagraphClick(ev) {
+    if (!selectMode) return;
+
+    var el = ev.target && ev.target.closest ? ev.target.closest('.rpsi-pickable') : null;
+    if (!el) return;
+
+    // 点的是相机或确认条上的按钮，不处理
+    if (ev.target.closest('.rpsi-cam')) return;
+
+    ev.preventDefault();
+    ev.stopPropagation();
+
+    // 别让浏览器把这次点击当成开始拖选
+    var sel = window.getSelection();
+    if (sel) sel.removeAllRanges();
+
+    var mesNode = el.closest('.mes[mesid]');
     if (!mesNode) return;
-
     var id = Number(mesNode.getAttribute('mesid'));
     if (isNaN(id)) return;
 
-    pendingSelection = { id: id, text: text };
+    var text = (el.textContent || '').replace(/\r\n/g, '\n').trim();
+    if (!text) return;
+
+    var on = el.classList.contains('rpsi-on');
+
+    if (on) {
+      // 取消这一段
+      el.classList.remove('rpsi-on', 'rpsi-in-basket');
+      picked = picked.filter(function (it) {
+        return !(it.id === id && it.text === text);
+      });
+    } else {
+      // 选中这一段
+      el.classList.add('rpsi-on', 'rpsi-in-basket');
+      var dup = picked.some(function (it) {
+        return it.id === id && it.text === text;
+      });
+      if (!dup) {
+        picked.push({ id: id, text: text });
+        picked.sort(function (a, b) {
+          return a.id - b.id;
+        });
+      }
+    }
+
+    savePicked();
+    updateBadge();
+    refreshModalIfOpen();
 
     var bar = document.getElementById(BAR_ID);
     if (bar) {
-      var short = text.length > 24 ? text.slice(0, 24) + '…' : text;
-      bar.querySelector('.rpsi-bar-text').textContent = '已选 ' + text.length + ' 字：' + short;
-      bar.classList.add('on');
-      // 固定在屏幕底部居中，不跟着选区跑
-      bar.style.left = '50%';
-      bar.style.transform = 'translateX(-50%)';
-      bar.style.bottom = '24px';
-      bar.style.top = 'auto';
+      bar.querySelector('.rpsi-bar-text').textContent = on
+        ? '已取消，共 ' + picked.length + ' 段'
+        : '已选中，共 ' + picked.length + ' 段';
     }
   }
 
   /**
-   * 点 ✔ 把当前选区加入分享篮。
-   * 加入后不退出选段模式，玩家可以继续拖下一段，实现多选。
+   * 点 ✔ 表示选完了：退出选段模式，然后直接走收藏流程（起标题、存文件夹）。
    */
   function confirmSelection() {
-    if (!pendingSelection) {
-      if (typeof toastr !== 'undefined') toastr.info('还没有拖选任何文字');
+    if (!picked.length) {
+      if (typeof toastr !== 'undefined') toastr.info('还没有选中任何段落');
       return;
     }
 
-    // 完全相同的片段不重复加入
-    var dup = picked.some(function (it) {
-      return it.id === pendingSelection.id && it.text === pendingSelection.text;
-    });
-
-    if (!dup) {
-      picked.push({ id: pendingSelection.id, text: pendingSelection.text });
-      picked.sort(function (a, b) {
-        return a.id - b.id;
-      });
-      savePicked();
-      updateBadge();
-      refreshModalIfOpen();
-    }
-
-    pendingSelection = null;
+    // 先退出选段模式，清掉绿底大括号
+    selectMode = false;
+    exitSelectHighlight();
     var bar = document.getElementById(BAR_ID);
-    if (bar) {
-      bar.querySelector('.rpsi-bar-text').textContent = dup
-        ? '这段已经在分享篮里了，继续拖选'
-        : '已加入（共 ' + picked.length + ' 段），继续拖选';
-    }
+    if (bar) bar.classList.remove('on');
     var s = window.getSelection();
     if (s) s.removeAllRanges();
 
-    if (typeof toastr !== 'undefined') {
-      toastr.success(dup ? '这段已在分享篮里' : '已加入，共 ' + picked.length + ' 段', '', { timeOut: 1200 });
-    }
+    // 清掉段落上的选中标记
+    document.querySelectorAll('.rpsi-pickable.rpsi-on').forEach(function (el) {
+      el.classList.remove('rpsi-on', 'rpsi-in-basket');
+    });
+
+    // 选完了，开始起标题存收藏
+    addFavorite();
   }
 
   function cancelSelection() {
@@ -634,15 +675,25 @@
   }
 
   /**
-   * 相机点击统一走事件委托绑在 document 上。
-   * 之前逐个绑在元素上，容易被酒馆的点击处理吞掉或在节点重建后失效。
+   * 所有点击统一走 document 上的事件委托，避免逐元素绑定失效。
+   * 优先判断相机，其次判断选段模式下的段落点击。
    */
   function onDocumentClick(ev) {
-    var cam = ev.target && ev.target.closest ? ev.target.closest('.rpsi-cam') : null;
-    if (!cam) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    enterSelectMode();
+    var target = ev.target;
+
+    // 1. 点相机：进入选段模式
+    var cam = target && target.closest ? target.closest('.rpsi-cam') : null;
+    if (cam) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      enterSelectMode();
+      return;
+    }
+
+    // 2. 选段模式下点段落：选中 / 取消
+    if (selectMode) {
+      onParagraphClick(ev);
+    }
   }
 
   var observer = null;
@@ -650,6 +701,7 @@
     if (observer) return;
     observer = new MutationObserver(function () {
       decorateMessages();
+      markParagraphs();
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -1433,12 +1485,10 @@
     buildModal();
     buildSelectBar();
     decorateMessages();
+    markParagraphs();
     startObserver();
 
-    // 拖选结束后主动读取选区。selectionchange 在酒馆里可能不触发，故不用它。
-    document.addEventListener('mouseup', onSelectionChange);
-    document.addEventListener('touchend', onSelectionChange);
-    // 相机点击走事件委托，避免逐元素绑定失效
+    // 点击段落即选中 / 取消；相机点击也走这里
     document.addEventListener('click', onDocumentClick, true);
 
     window.addEventListener('pagehide', destroy, { once: true });
@@ -1447,8 +1497,6 @@
 
   function destroy() {
     stopObserver();
-    document.removeEventListener('mouseup', onSelectionChange);
-    document.removeEventListener('touchend', onSelectionChange);
     document.removeEventListener('click', onDocumentClick, true);
     exitSelectHighlight();
     [ROOT_ID, MODAL_ID, BAR_ID].forEach(function (id) {
