@@ -201,7 +201,7 @@
       '#' + MODAL_ID + ' .rpsi-fav-icon:hover{opacity:1;background:rgba(255,255,255,.12)}',
       '#' + MODAL_ID + ' .rpsi-fav-icon.danger:hover{background:rgba(194,80,80,.25)}',
       '#' + MODAL_ID + ' .rpsi-fav.checked{border-color:rgba(201,169,97,.5);background:rgba(201,169,97,.07)}',
-      '#' + MODAL_ID + ' .rpsi-fav-body{font-size:12px;opacity:.8;line-height:1.75;white-space:pre-wrap;word-break:break-word;margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(0,0,0,.28);max-height:320px;overflow:auto}',
+      '#' + MODAL_ID + ' .rpsi-fav-body{font-size:13px;opacity:.92;line-height:1.9;white-space:pre-wrap;word-break:break-word;margin:8px 0;padding:10px 12px;border-radius:6px;background:rgba(0,0,0,.32);max-height:440px;overflow:auto}',
       '#' + MODAL_ID + ' .rpsi-fav-body.folded{display:none}',
       '#' + MODAL_ID + ' .rpsi-fav-acts{display:flex;gap:7px;margin-top:2px}',
       '#' + MODAL_ID + ' .rpsi-mini{padding:3px 10px;border-radius:6px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit}',
@@ -576,50 +576,31 @@
   }
 
   /**
-   * 把消息正文按自然段落拆开。
-   * 只看换行：一个自然段就是一段，不按标点切句。
+   * 把正文按行拆成可单独点的小块。
+   *
+   * 只用换行符切，不按标点也不按自然段，
+   * 每个小块用行内元素显示，一行放得下两个就会自动并排。
    */
   function splitIntoSegments(container) {
-    // 有块级子元素（p、div 等）时，每个块就是一段
-    var children = Array.prototype.slice.call(container.children);
-    var blocks = children.filter(function (c) {
-      return /^(P|DIV|LI|BLOCKQUOTE|H[1-6])$/.test(c.tagName);
-    });
-
-    if (blocks.length) {
-      blocks.forEach(function (block) {
-        if (block.getAttribute('data-rpsi-split') === '1') return;
-        block.setAttribute('data-rpsi-split', '1');
-        block.classList.add('rpsi-pickable');
-      });
-      return;
-    }
-
-    // 没有块级元素：按换行符切自然段
     var raw = container.textContent || '';
     if (!raw.trim()) return;
 
-    var paras = raw.split(/\n+/).filter(function (p) {
-      return p.trim().length > 0;
+    // 只按换行切，保留每一行
+    var lines = raw.split(/\r?\n/).filter(function (s) {
+      return s.trim().length > 0;
     });
-    if (paras.length <= 1) {
-      // 只有一段：给它套一个内层 span，外层容器不加 rpsi-pickable，
-      // 保证点击取到的是这一段而不是整条消息
-      container.textContent = '';
-      var only = document.createElement('span');
-      only.className = 'rpsi-pickable';
-      only.textContent = paras[0] || raw.trim();
-      container.appendChild(only);
-      return;
-    }
+    if (!lines.length) return;
 
     container.textContent = '';
-    paras.forEach(function (p) {
+    lines.forEach(function (line, idx) {
       var span = document.createElement('span');
       span.className = 'rpsi-pickable';
-      span.style.display = 'block';
-      span.textContent = p;
+      span.textContent = line;
       container.appendChild(span);
+      // 行之间用换行隔开，让每行独立成型
+      if (idx < lines.length - 1) {
+        container.appendChild(document.createElement('br'));
+      }
     });
   }
 
@@ -1624,10 +1605,11 @@
       var body = card.querySelector('.rpsi-fav-body');
       body.textContent = fullText;
 
-      // 点整行弹出独立小窗，查看完整内容
+      // 点整行就地展开 / 收起，直接看到详细内容
       card.querySelector('.rpsi-fav-top').addEventListener('click', function (ev) {
         if (ev.target.closest('button') || ev.target.type === 'checkbox') return;
-        showFavDetail(fav, fullText);
+        var folded = body.classList.toggle('folded');
+        card.classList.toggle('open', !folded);
       });
 
       // 多选：只有进入多选模式才显示勾选框
