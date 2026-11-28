@@ -966,7 +966,7 @@
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
-      '<label class="rpsi-btn rpsi-bg-pick" style="display:block;width:100%;text-align:center;cursor:pointer">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" /></label>' +
+      '<input type="file" accept="image/*" class="rpsi-bg-file" style="display:block;width:100%;margin-bottom:6px;font-size:11px" />' +
       '<div class="rpsi-bg-drop">把图片拖到这里，或按 Ctrl+V 粘贴</div>' +
       '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
@@ -1148,17 +1148,16 @@
     });
 
     // 背景图上传：文件选择、拖拽、粘贴三路都支持
+    // 背景图上传：最朴素的监听
     var bgFile = el.querySelector('.rpsi-bg-file');
     if (bgFile) {
       bgFile.addEventListener('change', function (ev) {
         var file = ev.target.files && ev.target.files[0];
         if (!file) return;
-        console.log('[RP分享图] 已选择文件:', file.name, file.size);
         loadBgImage(file, null);
         ev.target.value = '';
       });
     }
-
     // 拖拽：把图片拖到提示区
     var drop = el.querySelector('.rpsi-bg-drop');
     if (drop) {
