@@ -171,8 +171,8 @@
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-tab.on{color:#e0cfa8;background:rgba(201,169,97,.16);border-color:rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
-      '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px}',
-      '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
+      '#' + MODAL_ID + ' .rpsi-body{display:flex;flex-direction:column;gap:16px;padding:16px}',
+      '#' + MODAL_ID + ' .rpsi-top{display:flex;gap:16px;align-items:flex-start}.rpsi-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}',
       '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;min-height:420px;max-height:72vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
       '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:10px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}',
@@ -192,7 +192,7 @@
       '#' + MODAL_ID + ' .rpsi-bg-thumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb-img{width:100%;height:100%;object-fit:cover;display:block}',
       '#' + MODAL_ID + ' .rpsi-bg-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.72);color:#e8a0a0;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}',
-      '#' + MODAL_ID + ' .rpsi-bg-del:hover{background:rgba(194,80,80,.85);color:#fff}',      '#' + MODAL_ID + ' .rpsi-adv-inline{display:none;margin-bottom:12px;padding-top:4px}',
+      '#' + MODAL_ID + ' .rpsi-bg-del:hover{background:rgba(194,80,80,.85);color:#fff}',      '#' + MODAL_ID + ' .rpsi-adv-inline{display:none;padding:12px 14px;border-radius:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);flex:1 1 auto;min-height:280px;overflow-y:auto}',
       '#' + MODAL_ID + ' .rpsi-adv-inline.open{display:block}',
       '#' + MODAL_ID + ' .rpsi-adv-tabs{display:flex;gap:6px;margin-bottom:10px}',
       '#' + MODAL_ID + ' .rpsi-adv-tab{flex:1;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:4px 0;border-radius:6px;cursor:pointer}',
@@ -201,7 +201,7 @@
       '#' + MODAL_ID + ' .rpsi-seg-adv button{background:none;border:none;color:rgba(220,220,226,.5);font-family:inherit;font-size:12px;padding:2px 12px;border-radius:5px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-seg-adv button.on{color:#e0cfa8;background:rgba(201,169,97,.18)}',
       '#' + MODAL_ID + ' input[type=range]{width:100%;accent-color:#c9a961}',
-      '#' + MODAL_ID + ' .rpsi-adv-disabled{padding:20px 0;text-align:center;opacity:.4;font-size:12px;line-height:1.8}',      '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
+      '#' + MODAL_ID + ' .rpsi-adv-disabled{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;opacity:.4;font-size:12px;line-height:1.9;padding:20px}',      '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
       '#rp-share-image-modal .rpsi-size-label{font-size:11px;opacity:.5;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-group{margin-bottom:13px}',
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
@@ -214,7 +214,21 @@
       '#' + MODAL_ID + ' input[type=number]{width:88px;max-width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);color:inherit;border-radius:16px;padding:4px 10px;font-size:12px;font-family:inherit;text-align:center;appearance:textfield;-moz-appearance:textfield}',
       '#' + MODAL_ID + ' input[type=number]::-webkit-outer-spin-button,' + '#' + MODAL_ID + ' input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       // 详细设置里的数字与标签并排显示
-      '#' + MODAL_ID + ' .rpsi-slider-row{margin-bottom:11px}',
+      '#' + MODAL_ID + ' .rpsi-names-list{max-height:96px;overflow-y:auto;padding-right:2px}',
+      '#' + MODAL_ID + ' .rpsi-name-row{display:flex;gap:5px;margin-bottom:5px;align-items:center}',
+      '#' + MODAL_ID + ' .rpsi-name-input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:5px;padding:3px 7px;font-size:12px;font-family:inherit}',
+      '#' + MODAL_ID + ' .rpsi-name-del{flex:none;width:22px;height:22px;border-radius:4px;border:none;background:rgba(255,255,255,.08);color:#e8a0a0;cursor:pointer;font-size:11px;padding:0}',
+      '#' + MODAL_ID + ' .rpsi-name-del:hover{background:rgba(194,80,80,.55);color:#fff}',
+      '#' + MODAL_ID + ' .rpsi-names-empty{font-size:11px;opacity:.35;padding:3px 0}',      '#' + MODAL_ID + ' .rpsi-adv-full{width:100%}',
+      '#' + MODAL_ID + ' .rpsi-adv-full .rpsi-adv-inline{display:block!important;width:100%;max-height:none;overflow:visible}',      '#' + MODAL_ID + ' .rpsi-adv-title{font-size:12px;opacity:.5;margin-bottom:10px}',
+      '#' + MODAL_ID + ' .rpsi-adv-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;height:100%}',
+      '#' + MODAL_ID + ' .rpsi-adv-col{min-width:0;display:flex;flex-direction:column}',
+      '#' + MODAL_ID + ' .rpsi-adv-col:nth-child(2){border-left:1px solid rgba(255,255,255,.12);padding-left:16px}',
+      '#' + MODAL_ID + ' .rpsi-col-head{font-size:12px;color:#e0cfa8;margin-bottom:8px;font-weight:600}',      '#' + MODAL_ID + ' .rpsi-adv-inner .rpsi-adv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}',
+      '#' + MODAL_ID + ' .rpsi-slider-row{display:flex;align-items:center;gap:6px;margin-bottom:8px}',
+      '#' + MODAL_ID + ' .rpsi-slider-label{font-size:12px;opacity:.6;flex:none;min-width:52px}',
+      '#' + MODAL_ID + ' .rpsi-slider{flex:1;min-width:0;height:14px;accent-color:#c9a961;cursor:pointer}',
+      '#' + MODAL_ID + ' .rpsi-slider-num{width:48px!important;flex:none}',
       '#' + MODAL_ID + ' .rpsi-slider-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}',
       '#' + MODAL_ID + ' .rpsi-slider-head .rpsi-label{margin-bottom:0}',
       '#' + MODAL_ID + ' .rpsi-slider{width:100%;height:16px;background:transparent;accent-color:#c9a961;cursor:pointer;display:block}',      '#' + MODAL_ID + ' .rpsi-adv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}',
@@ -426,8 +440,13 @@
     console.log('[RP分享图] 绘制背景检查 - theme:', settings.theme, '有图:', !!customBgImg);
     if (settings.theme === 'custom' && bgImage) {
       var scale = Math.max(canvas.width / bgImage.width, h / bgImage.height);
-      var dw = bgImage.width * scale;
-      var dh = bgImage.height * scale;
+      // 玩家自定义的缩放与位移
+      var zoomX = (settings.imageScaleX || 100) / 100;
+      var zoomY = (settings.imageScaleY || 100) / 100;
+      var dw = bgImage.width * scale * zoomX;
+      var dh = bgImage.height * scale * zoomY;
+      var dx = (canvas.width - dw) / 2 + ((settings.imageX || 0) / 100) * canvas.width * 0.5;
+      var dy = (h - dh) / 2 + ((settings.imageY || 0) / 100) * h * 0.5;
       // 明暗度与模糊度只作用于背景图。用 save/restore 包住，
       // 保证滤镜不会残留到后面的文字绘制上。
       var bright = Math.max(30, Math.min(150, settings.imageBrightness || 100)) / 100;
@@ -551,6 +570,50 @@
       .filter(function (s) {
         return s.length > 0;
       });
+  }
+
+  /** 渲染屏蔽名字列表：每条一个输入框，右侧垃圾桶 */
+  function renderNameList() {
+    var box = modalEl && modalEl.querySelector('.rpsi-names-list');
+    if (!box) return;
+
+    var names = parseNames(settings.maskNames);
+    if (!names.length) {
+      box.innerHTML = '<div class="rpsi-names-empty">还没有添加</div>';
+      return;
+    }
+
+    box.innerHTML = names.map(function (n, i) {
+      return (
+        '<div class="rpsi-name-row">' +
+        '<input type="text" class="rpsi-name-input" data-idx="' + i + '" value="' + String(n).replace(/"/g, '&quot;') + '" />' +
+        '<button class="rpsi-name-del" type="button" data-idx="' + i + '" title="删除">🗑</button>' +
+        '</div>'
+      );
+    }).join('');
+
+    // 修改某条
+    box.querySelectorAll('.rpsi-name-input').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var arr = parseNames(settings.maskNames);
+        arr[Number(inp.getAttribute('data-idx'))] = inp.value.trim();
+        settings.maskNames = arr.filter(function (x) { return x; }).join(',');
+        saveSettings();
+        redraw();
+      });
+    });
+
+    // 删除某条
+    box.querySelectorAll('.rpsi-name-del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var arr = parseNames(settings.maskNames);
+        arr.splice(Number(btn.getAttribute('data-idx')), 1);
+        settings.maskNames = arr.join(',');
+        saveSettings();
+        renderNameList();
+        redraw();
+      });
+    });
   }
 
   function applyNameMask(text) {
@@ -980,6 +1043,7 @@
       // 分享页
       '<div class="rpsi-pane" data-pane="share">' +
       '<div class="rpsi-body">' +
+      '<div class="rpsi-top">' +
       '<div class="rpsi-left"><div class="rpsi-preview-wrap"><canvas></canvas></div></div>' +
       '<div class="rpsi-right">' +
 
@@ -1015,7 +1079,8 @@
       '<input type="color" class="rpsi-color" /></div>' +
 
       '<div class="rpsi-group"><div class="rpsi-label">屏蔽哪些名字</div>' +
-      '<input type="text" class="rpsi-names" placeholder="多个用逗号分隔" />' +
+      '<div class="rpsi-names-list"></div>' +
+      '<button class="rpsi-btn rpsi-names-add" type="button" style="width:100%;margin-top:6px;font-size:12px;padding:3px">＋ 添加名字</button>' +
       '<div class="rpsi-label" style="margin:8px 0 6px">怎么屏蔽</div>' +
       '<div class="rpsi-seg" data-key="nameMode">' +
       '<button type="button" data-val="keep">不屏蔽</button>' +
@@ -1025,10 +1090,9 @@
       '<input type="text" class="rpsi-replace" placeholder="替换成什么" style="margin-top:6px" />' +
       '</div>' +
 
-      '<button class="rpsi-btn rpsi-toggle-adv" type="button" style="width:100%;margin-bottom:12px">详细设置 ▾</button>' +
-
-      '<div class="rpsi-adv-inline"></div>' +
       '</div>' +
+      '</div>' +
+      '<div class="rpsi-adv-full"><div class="rpsi-adv-inline open"></div></div>' +
       '</div>' +
       '<div class="rpsi-actions">' +
       '<button class="rpsi-btn rpsi-start-select" type="button">开始选段</button>' +
@@ -1084,14 +1148,12 @@
       setTimeout(enterSelectMode, 120);
     });
 
-    // 详细设置：在右侧面板内就地展开，不弹窗
-    el.querySelector('.rpsi-toggle-adv').addEventListener('click', function () {
-      var btn = this;
-      var box = el.querySelector('.rpsi-adv-inline');
-      var opened = box.classList.toggle('open');
-      btn.textContent = opened ? '详细设置 ▴' : '详细设置 ▾';
-      if (opened) renderInlineAdv(box);
-    });
+    // 详细设置常驻显示，不需要点击展开
+    var advBox = el.querySelector('.rpsi-adv-inline');
+    if (advBox) {
+      advBox.classList.add('open');
+      renderInlineAdv(advBox);
+    }
     // 分段按钮
     el.querySelectorAll('.rpsi-seg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
@@ -1152,12 +1214,21 @@
       redraw();
     });
 
-    // 名字
-    el.querySelector('.rpsi-names').addEventListener('input', function (ev) {
-      settings.maskNames = ev.target.value;
-      saveSettings();
-      redraw();
-    });
+    // 屏蔽名字列表：加号新增，每条可删
+    var namesAdd = el.querySelector('.rpsi-names-add');
+    if (namesAdd) {
+      namesAdd.addEventListener('click', function () {
+        var arr = parseNames(settings.maskNames);
+        arr.push('新名字');
+        settings.maskNames = arr.join(',');
+        saveSettings();
+        renderNameList();
+        // 聚焦到最后一条
+        var inputs = modalEl.querySelectorAll('.rpsi-name-input');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+    }
+    renderNameList();
     el.querySelector('.rpsi-replace').addEventListener('input', function (ev) {
       settings.replaceText = ev.target.value;
       saveSettings();
@@ -1478,6 +1549,48 @@
   var bgImages = [];
   /** 当前显示的页，每页三张 */
   var bgPage = 0;
+  /** 背景图列表在本地存储里的键名 */
+  var KEY_BGIMAGES = 'rp_share_bg_images';
+
+  /** 把当前图库的 dataURL 列表存进本地存储 */
+  function saveBgImages() {
+    try {
+      var list = bgImages.map(function (im) { return im.src; });
+      // 只保留最近 8 张，避免超出本地存储容量
+      if (list.length > 8) list = list.slice(list.length - 8);
+      localStorage.setItem(KEY_BGIMAGES, JSON.stringify(list));
+    } catch (e) {
+      console.warn('[RP分享图] 背景图保存失败，可能超出容量', e);
+    }
+  }
+
+  /** 从本地存储恢复图库 */
+  function restoreBgImages(cb) {
+    var list = [];
+    try {
+      var raw = localStorage.getItem(KEY_BGIMAGES);
+      if (raw) list = JSON.parse(raw) || [];
+    } catch (e) {
+      list = [];
+    }
+    if (!list.length) {
+      if (typeof cb === 'function') cb();
+      return;
+    }
+
+    var loaded = 0;
+    list.forEach(function (src) {
+      var im = document.createElement('img');
+      im.onload = im.onerror = function () {
+        loaded += 1;
+        if (im.naturalWidth) bgImages.push(im);
+        if (loaded === list.length) {
+          if (typeof cb === 'function') cb();
+        }
+      };
+      im.src = src;
+    });
+  }
 
   function renderBgThumb() {
     var wrap = document.querySelector('.rpsi-bg-thumb-wrap');
@@ -1528,6 +1641,11 @@
         settings.theme = 'custom';
         saveSettings();
         renderBgThumb();
+        // 删除后也要刷新详细设置，让图片栏及时变回灰态
+        try {
+          var advBox3 = document.querySelector('.rpsi-adv-inline.open');
+          if (advBox3) renderInlineAdv(advBox3);
+        } catch (e) {}
         redraw();
       });
     });
@@ -1540,12 +1658,18 @@
         var idx = Number(btn.getAttribute('data-idx'));
         var removed = bgImages[idx];
         bgImages.splice(idx, 1);
+        saveBgImages();
         if (customBgImg === removed) {
           customBgImg = bgImages.length ? bgImages[0] : null;
           if (!customBgImg) settings.theme = 'day';
           saveSettings();
         }
         renderBgThumb();
+        // 删除后也要刷新详细设置，让图片栏及时变回灰态
+        try {
+          var advBox3 = document.querySelector('.rpsi-adv-inline.open');
+          if (advBox3) renderInlineAdv(advBox3);
+        } catch (e) {}
         redraw();
       });
     });
@@ -1593,6 +1717,7 @@
         if (!dup) {
           bgImages.push(img);
           bgPage = Math.floor((bgImages.length - 1) / 3);
+          saveBgImages();
         }
 
         customBgImg = img;
@@ -1600,6 +1725,11 @@
         saveSettings();
 
         try { renderBgThumb(); } catch (e) { console.error('[RP分享图] 缩略图失败', e); }
+        // 上传成功后立刻刷新详细设置里的图片栏，让滑块马上出现
+        try {
+          var advBox2 = document.querySelector('.rpsi-adv-inline.open');
+          if (advBox2) renderInlineAdv(advBox2);
+        } catch (e) { console.error('[RP分享图] 刷新详细设置失败', e); }
         try { redraw(); } catch (e) { console.error('[RP分享图] 重绘失败', e); }
         try { syncControls(); } catch (e) { console.error('[RP分享图] syncControls 失败', e); }
 
@@ -1636,27 +1766,16 @@
   function renderInlineAdv(box) {
     var hasImage = !!customBgImg;
 
+    // 文字和图片两栏直接铺开，中间用竖线分隔，不需要点击切换
     box.innerHTML =
-      '<div class="rpsi-adv-tabs">' +
-      '<button class="rpsi-adv-tab on" data-tab="text">文字</button>' +
-      '<button class="rpsi-adv-tab" data-tab="image">图片</button>' +
-      '</div>' +
-      '<div class="rpsi-adv-inner"></div>';
+      '<div class="rpsi-adv-title">详细设置</div>' +
+      '<div class="rpsi-adv-cols">' +
+      '<div class="rpsi-adv-col"><div class="rpsi-col-head">文字</div><div class="rpsi-col-body rpsi-col-text"></div></div>' +
+      '<div class="rpsi-adv-col"><div class="rpsi-col-head">图片</div><div class="rpsi-col-body rpsi-col-image"></div></div>' +
+      '</div>';
 
-    var inner = box.querySelector('.rpsi-adv-inner');
-    var tabs = box.querySelectorAll('.rpsi-adv-tab');
-
-    function renderTab(name) {
-      tabs.forEach(function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === name); });
-      if (name === 'text') renderTextTab(inner);
-      else renderImageTab(inner, hasImage);
-    }
-
-    tabs.forEach(function (t) {
-      t.addEventListener('click', function () { renderTab(t.getAttribute('data-tab')); });
-    });
-
-    renderTab('text');
+    renderTextTab(box.querySelector('.rpsi-col-text'));
+    renderImageTab(box.querySelector('.rpsi-col-image'), hasImage);
   }
 
   /**
@@ -1667,9 +1786,9 @@
     var val = settings[key];
     return (
       '<div class="rpsi-slider-row">' +
-      '<div class="rpsi-slider-head"><span class="rpsi-label">' + label + '</span>' +
-      '<input type="number" class="rpsi-slider-num" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" /></div>' +
-      '<input type="range" class="rpsi-slider" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" /></div>' +
+      '<span class="rpsi-slider-label">' + label + '</span>' +
+      '<input type="number" class="rpsi-slider-num" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
+      '<input type="range" class="rpsi-slider" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
       '</div>'
     );
   }
@@ -1771,6 +1890,7 @@
 
   /** 图片详细设置页。没有上传自定义图时整体置灰不可操作 */
   function renderImageTab(box, hasImage) {
+    // 没有上传图片时，图片设置整块置灰，只给一句提示，不显示可调项
     if (!hasImage) {
       box.innerHTML =
         '<div class="rpsi-adv-disabled">' +
@@ -2349,6 +2469,18 @@
     safe(buildModal);
     safe(buildSelectBar);
     safe(bindBgUpload);
+
+    // 恢复上次上传过的背景图，避免每次进来都要重新上传
+    safe(function () {
+      restoreBgImages(function () {
+        if (bgImages.length && !customBgImg) {
+          customBgImg = bgImages[0];
+          settings.theme = 'custom';
+          try { renderBgThumb(); } catch (e) {}
+          try { redraw(); } catch (e) {}
+        }
+      });
+    });
     safe(decorateMessages);
     safe(startObserver);
 
