@@ -1297,16 +1297,20 @@
   function redraw() {
     if (!modalEl) return;
     var wrap = modalEl.querySelector('.rpsi-preview-wrap');
+    if (!wrap) return;
 
     if (!picked.length) {
       wrap.innerHTML = '<div class="rpsi-empty">还没有内容<br>点消息操作栏的相机图标，再拖选正文</div>';
       return;
     }
 
-    if (!wrap.querySelector('canvas')) {
+    // 每次都重新取页面里真正的 canvas，避免用到已被移除的旧节点
+    var cv = wrap.querySelector('canvas');
+    if (!cv) {
       wrap.innerHTML = '<canvas></canvas>';
-      previewCanvas = wrap.querySelector('canvas');
+      cv = wrap.querySelector('canvas');
     }
+    previewCanvas = cv;
 
     try {
       renderCanvas(previewCanvas, customBgImg, maskedTexts());
@@ -1435,9 +1439,12 @@
 
   /** 渲染已上传背景图的缩略图，带删除按钮 */
   function renderBgThumb() {
-    if (!modalEl) return;
-    var wrap = modalEl.querySelector('.rpsi-bg-thumb-wrap');
-    if (!wrap) return;
+    // 不依赖 modalEl，直接在文档里找容器，避免引用失效
+    var wrap = document.querySelector('.rpsi-bg-thumb-wrap');
+    if (!wrap) {
+      console.warn('[RP分享图] 找不到缩略图容器');
+      return;
+    }
 
     if (!customBgImg) {
       wrap.innerHTML = '';
@@ -1479,7 +1486,8 @@
     };
 
     reader.onload = function () {
-      console.log('[RP分享图] 文件已读成 dataURL，长度:', String(reader.result).length);
+      var raw = String(reader.result);
+      console.log('[RP分享图] dataURL 长度:', raw.length);
 
       var img = new Image();
       img.onload = function () {
@@ -1488,10 +1496,23 @@
         settings.theme = 'custom';
         saveSettings();
 
-        // 每一步单独兜错，避免某一步失败导致图不显示却看不到原因
+        // 先只做最必要的两步，确保图能显示出来
+        try {
+          renderBgThumb();
+          console.log('[RP分享图] 缩略图已渲染');
+        } catch (e) {
+          console.error('[RP分享图] 缩略图失败', e);
+        }
+
+        try {
+          redraw();
+          console.log('[RP分享图] 重绘完成');
+        } catch (e) {
+          console.error('[RP分享图] 重绘失败', e);
+        }
+
+        // 控件同步放在最后，即使它出错也不影响图片显示
         try { syncControls(); } catch (e) { console.error('[RP分享图] syncControls 失败', e); }
-        try { renderBgThumb(); } catch (e) { console.error('[RP分享图] 缩略图失败', e); }
-        try { redraw(); } catch (e) { console.error('[RP分享图] 重绘失败', e); }
 
         if (typeof done === 'function') done();
       };
