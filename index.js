@@ -165,7 +165,7 @@
       // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
       '#' + MODAL_ID + '[hidden]{display:none}',
-      '#' + MODAL_ID + ' .rpsi-box{width:min(960px,95vw);max-height:94vh;overflow:auto;border-radius:14px;background:#0d0c08;border:1px solid rgba(201,169,97,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,97,.08);color:#e8e3d8;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-box{width:min(820px,92vw);max-height:88vh;overflow:auto;border-radius:14px;background:#0d0c08;border:1px solid rgba(201,169,97,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,97,.08);color:#e8e3d8;font-size:13px}',
       '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(201,169,97,.22)}',
       '#' + MODAL_ID + ' .rpsi-tabs{display:flex;gap:6px}',
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
@@ -175,7 +175,7 @@
       '#' + MODAL_ID + ' .rpsi-top{display:flex;gap:16px;align-items:flex-start}.rpsi-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}',
       '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;min-height:420px;max-height:72vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
-      '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:10px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}',
+      '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:6px 0 6px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,.08)}',
       '#' + MODAL_ID + ' .rpsi-btn-row{display:flex;gap:8px}',
       '#' + MODAL_ID + ' .rpsi-btn-row .rpsi-btn{flex:1}',
       '#' + MODAL_ID + ' .rpsi-border-swatches{display:flex;gap:6px}',
