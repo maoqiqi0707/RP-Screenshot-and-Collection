@@ -404,6 +404,7 @@
     canvas.height = h;
 
     // 背景
+    console.log('[RP分享图] 绘制背景检查 - theme:', settings.theme, '有图:', !!customBgImg);
     if (settings.theme === 'custom' && customBgImg) {
       var scale = Math.max(canvas.width / customBgImg.width, h / customBgImg.height);
       var dw = customBgImg.width * scale;
@@ -413,12 +414,20 @@
       var bright = Math.max(30, Math.min(150, settings.imageBrightness || 100)) / 100;
       var blurPx = Math.max(0, Math.min(20, settings.imageBlur || 0));
       ctx.save();
-      try {
-        ctx.filter = 'brightness(' + bright + ') blur(' + blurPx + 'px)';
-      } catch (e) {
-        /* 老浏览器不支持 filter 时跳过 */
+      // 只有确实需要调整时才设滤镜，避免它干扰正常绘制
+      if (bright !== 1 || blurPx > 0) {
+        try {
+          ctx.filter = 'brightness(' + bright + ') blur(' + blurPx + 'px)';
+        } catch (e) {
+          ctx.filter = 'none';
+        }
       }
-      ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
+      try {
+        ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
+      } catch (e2) {
+        console.error('[RP分享图] 背景绘制失败', e2);
+      }
+      ctx.filter = 'none';
       ctx.restore();
     } else if (settings.theme === 'custom') {
       ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
