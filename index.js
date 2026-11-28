@@ -1,4 +1,4 @@
-﻿/**
+/**
  * RP 分享图插件
  *
  * 安装位置：SillyTavern/public/scripts/extensions/third-party/rp-share-image/
@@ -165,7 +165,7 @@
       // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
       '#' + MODAL_ID + '[hidden]{display:none}',
-      '#' + MODAL_ID + ' .rpsi-box{width:min(820px,92vw);max-height:88vh;overflow:auto;border-radius:14px;background:#0d0c08;border:1px solid rgba(201,169,97,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,97,.08);color:#e8e3d8;font-size:13px}',
+      '#' + MODAL_ID + ' .rpsi-box{width:min(820px,92vw);overflow:visible;border-radius:14px;background:#0d0c08;border:1px solid rgba(201,169,97,.32);box-shadow:0 16px 48px rgba(0,0,0,.7),0 0 0 1px rgba(201,169,97,.08);color:#e8e3d8;font-size:13px}',
       '#' + MODAL_ID + ' .rpsi-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(201,169,97,.22)}',
       '#' + MODAL_ID + ' .rpsi-tabs{display:flex;gap:6px}',
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
@@ -178,6 +178,10 @@
       '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:6px 0 6px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,.08)}',
       '#' + MODAL_ID + ' .rpsi-btn-row{display:flex;gap:8px}',
       '#' + MODAL_ID + ' .rpsi-btn-row .rpsi-btn{flex:1}',
+      '#rpsi-win-text .rpsi-btn,#rpsi-win-image .rpsi-btn{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.22)!important;color:#e8e3d8!important;padding:6px 10px;font-size:12px;border-radius:6px;cursor:pointer;font-family:inherit}',
+      '#rpsi-win-text .rpsi-btn:hover,#rpsi-win-image .rpsi-btn:hover{background:rgba(201,169,97,.24)!important;border-color:rgba(201,169,97,.5)!important;color:#f0e4c8!important}',
+      '#rpsi-win-text .rpsi-btn.primary,#rpsi-win-image .rpsi-btn.primary{background:rgba(201,169,97,.28)!important;border-color:rgba(201,169,97,.55)!important;color:#f2e6c4!important}',
+      '#rpsi-win-text .rpsi-file-label,#rpsi-win-image .rpsi-file-label{color:#e8e3d8!important;border-color:rgba(201,169,97,.5)!important}',
       '#' + MODAL_ID + ' .rpsi-border-swatches{display:flex;gap:6px}',
       '#' + MODAL_ID + ' .rpsi-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}',
       '#' + MODAL_ID + ' .rpsi-swatch.on{border-color:#c9a961;box-shadow:0 0 0 2px rgba(201,169,97,.35)}',      '#' + MODAL_ID + ' .rpsi-thumb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}',
@@ -214,13 +218,21 @@
       '#' + MODAL_ID + ' input[type=number]{width:88px;max-width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);color:inherit;border-radius:16px;padding:4px 10px;font-size:12px;font-family:inherit;text-align:center;appearance:textfield;-moz-appearance:textfield}',
       '#' + MODAL_ID + ' input[type=number]::-webkit-outer-spin-button,' + '#' + MODAL_ID + ' input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       // 详细设置里的数字与标签并排显示
-      '#' + MODAL_ID + ' .rpsi-names-list{max-height:96px;overflow-y:auto;padding-right:2px}',
+      '#' + MODAL_ID + ' .rpsi-names-list{max-height:120px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}',
       '#' + MODAL_ID + ' .rpsi-name-row{display:flex;gap:5px;margin-bottom:5px;align-items:center}',
       '#' + MODAL_ID + ' .rpsi-name-input{flex:1;min-width:0;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:5px;padding:3px 7px;font-size:12px;font-family:inherit}',
       '#' + MODAL_ID + ' .rpsi-name-del{flex:none;width:22px;height:22px;border-radius:4px;border:none;background:rgba(255,255,255,.08);color:#e8a0a0;cursor:pointer;font-size:11px;padding:0}',
       '#' + MODAL_ID + ' .rpsi-name-del:hover{background:rgba(194,80,80,.55);color:#fff}',
       '#' + MODAL_ID + ' .rpsi-names-empty{font-size:11px;opacity:.35;padding:3px 0}',      '#' + MODAL_ID + ' .rpsi-adv-full{width:100%}',
-      '#' + MODAL_ID + ' .rpsi-adv-full .rpsi-adv-inline{display:block!important;width:100%;max-height:none;overflow:visible}',      '#' + MODAL_ID + ' .rpsi-adv-title{font-size:12px;opacity:.5;margin-bottom:10px}',
+      '#' + MODAL_ID + ' .rpsi-adv-full .rpsi-adv-inline{display:block!important;width:100%;max-height:none;overflow:visible}',      '#' + MODAL_ID + ' .rpsi-tools{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);flex-wrap:wrap}',
+      '#' + MODAL_ID + ' .rpsi-tool{width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:rgba(230,230,235,.85);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}',
+      '#' + MODAL_ID + ' .rpsi-tool:hover{background:rgba(201,169,97,.18);color:#e0cfa8;border-color:rgba(201,169,97,.45)}',
+      '.rpsi-win{position:fixed;z-index:2147483010;width:320px;max-height:76vh;display:flex;flex-direction:column;border-radius:12px;background:#0d0c08;border:1px solid rgba(201,169,97,.4);box-shadow:0 16px 48px rgba(0,0,0,.8);color:#e8e3d8;font-family:inherit;font-size:13px}',
+      '.rpsi-win-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid rgba(201,169,97,.22);cursor:move;user-select:none;font-weight:600;font-size:13px;color:#e0cfa8}',
+      '.rpsi-win-x{background:none;border:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.7}',
+      '.rpsi-win-x:hover{opacity:1}',
+      '.rpsi-win-body{padding:12px 14px;overflow-y:auto;flex:1;min-height:0}',
+      '#' + MODAL_ID + ' .rpsi-adv-title{font-size:12px;opacity:.5;margin-bottom:10px}',
       '#' + MODAL_ID + ' .rpsi-adv-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;height:100%}',
       '#' + MODAL_ID + ' .rpsi-adv-col{min-width:0;display:flex;flex-direction:column}',
       '#' + MODAL_ID + ' .rpsi-adv-col:nth-child(2){border-left:1px solid rgba(255,255,255,.12);padding-left:16px}',
@@ -468,13 +480,22 @@
       ctx.filter = 'none';
       ctx.restore();
 
-      // 边框：0 为无边框，值越大越粗
-      var bw = settings.imageBorder || 0;
-      if (bw > 0) {
+      // 边框：横竖分别控制，都大于 0 就只有外框，各自描各自的方向
+      var bH = settings.imageBorderH || 0;
+      var bV = settings.imageBorderV || 0;
+      if (bH > 0 || bV > 0) {
         ctx.save();
-        ctx.strokeStyle = settings.imageBorderColor || '#000000';
-        ctx.lineWidth = bw * 2;
-        ctx.strokeRect(bw, bw, canvas.width - bw * 2, h - bw * 2);
+        ctx.fillStyle = settings.imageBorderColor || '#000000';
+        if (bV > 0) {
+          // 上下两条横边
+          ctx.fillRect(0, 0, canvas.width, bV);
+          ctx.fillRect(0, h - bV, canvas.width, bV);
+        }
+        if (bH > 0) {
+          // 左右两条竖边
+          ctx.fillRect(0, 0, bH, h);
+          ctx.fillRect(canvas.width - bH, 0, bH, h);
+        }
         ctx.restore();
       }
     } else if (settings.theme === 'custom') {
@@ -940,9 +961,17 @@
   /**
    * 所有点击统一走 document 上的事件委托，避免逐元素绑定失效。
    * 优先判断相机，其次判断选段模式下的段落点击。
+   * 面板和设置浮窗里的点击一律放行，避免选段逻辑把它们吃掉。
    */
   function onDocumentClick(ev) {
     var target = ev.target;
+
+    // 0. 面板 / 设置浮窗 / 选段工具条内部的点击，交给各自按钮处理
+    if (target && target.closest) {
+      if (target.closest('#' + MODAL_ID) || target.closest('.rpsi-win') || target.closest('#' + BAR_ID)) {
+        return;
+      }
+    }
 
     // 1. 点相机：进入选段模式
     var cam = target && target.closest ? target.closest('.rpsi-cam') : null;
@@ -1090,9 +1119,15 @@
       '<input type="text" class="rpsi-replace" placeholder="替换成什么" style="margin-top:6px" />' +
       '</div>' +
 
+      '<div class="rpsi-tools">' +
+      '<button class="rpsi-tool" type="button" data-tool="text" title="文字设置">T</button>' +
+      '<button class="rpsi-tool" type="button" data-tool="image" title="图片设置">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px">' +
+      '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>' +
+      '</svg></button>' +
       '</div>' +
+
       '</div>' +
-      '<div class="rpsi-adv-full"><div class="rpsi-adv-inline open"></div></div>' +
       '</div>' +
       '<div class="rpsi-actions">' +
       '<button class="rpsi-btn rpsi-start-select" type="button">开始选段</button>' +
@@ -1124,7 +1159,26 @@
       });
     });
 
-    el.querySelector('.rpsi-x').addEventListener('click', closeModal);
+    // 关闭按钮用内联属性绑，最不容易被后面的绑定冲掉
+    var xBtn = el.querySelector('.rpsi-x');
+    if (xBtn) {
+      xBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeModal();
+      });
+    }
+    // 点弹窗外的黑色遮罩也能关掉
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el) closeModal();
+    });
+    // Esc 关闭。只在 buildModal 里挂一次，避免重复
+    if (!document._rpsiEscBound) {
+      document._rpsiEscBound = true;
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && modalEl && !modalEl.hidden) closeModal();
+      }, true);
+    }
     el.querySelectorAll('[data-act="close"]').forEach(function (b) {
       b.addEventListener('click', closeModal);
     });
@@ -1148,12 +1202,14 @@
       setTimeout(enterSelectMode, 120);
     });
 
-    // 详细设置常驻显示，不需要点击展开
-    var advBox = el.querySelector('.rpsi-adv-inline');
-    if (advBox) {
-      advBox.classList.add('open');
-      renderInlineAdv(advBox);
-    }
+    // 右侧栏的 T / 图片 图标：点开各自的设置浮窗，可同时打开
+    el.querySelectorAll('.rpsi-tool').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openToolWindow(btn.getAttribute('data-tool'));
+      });
+    });
     // 分段按钮
     el.querySelectorAll('.rpsi-seg').forEach(function (seg) {
       var key = seg.getAttribute('data-key');
@@ -1451,12 +1507,39 @@
   function openModal(tab) {
     if (!modalEl) buildModal();
     modalEl.hidden = false;
+    modalEl.style.display = 'flex';
+    closeAllToolWindows();
     switchTab(tab || 'share');
   }
 
+  /** 关闭所有设置浮窗 */
+  function closeAllToolWindows() {
+    var wins = document.querySelectorAll('.rpsi-win');
+    for (var i = 0; i < wins.length; i++) wins[i].remove();
+  }
+
   function closeModal() {
-    if (modalEl) modalEl.hidden = true;
-    cancelSelection();
+    // 先无条件把弹窗和所有设置浮窗藏起来，后面的清理出错也不影响关闭
+    try {
+      if (modalEl) {
+        modalEl.hidden = true;
+        modalEl.style.display = 'none';
+      }
+      var m = document.getElementById(MODAL_ID);
+      if (m && m !== modalEl) {
+        m.hidden = true;
+        m.style.display = 'none';
+      }
+      // 设置浮窗开着的话一起收掉，否则主面板没了它俩还挂在页面上
+      var wins = document.querySelectorAll('.rpsi-win');
+      for (var i = 0; i < wins.length; i++) wins[i].remove();
+      var bar = document.getElementById(BAR_ID);
+      if (bar) bar.classList.remove('on');
+    } catch (e) {
+      console.warn('[RP分享图] 关闭时隐藏失败', e);
+    }
+    // 清理选段状态，出错也不阻止关闭
+    try { cancelSelection(); } catch (e) { console.warn('[RP分享图] 关闭时清理失败', e); }
   }
 
   /* ============================================================ 内部弹窗 */
@@ -1642,10 +1725,7 @@
         saveSettings();
         renderBgThumb();
         // 删除后也要刷新详细设置，让图片栏及时变回灰态
-        try {
-          var advBox3 = document.querySelector('.rpsi-adv-inline.open');
-          if (advBox3) renderInlineAdv(advBox3);
-        } catch (e) {}
+        try { refreshImageWindow(); } catch (e) {}
         redraw();
       });
     });
@@ -1666,10 +1746,7 @@
         }
         renderBgThumb();
         // 删除后也要刷新详细设置，让图片栏及时变回灰态
-        try {
-          var advBox3 = document.querySelector('.rpsi-adv-inline.open');
-          if (advBox3) renderInlineAdv(advBox3);
-        } catch (e) {}
+        try { refreshImageWindow(); } catch (e) {}
         redraw();
       });
     });
@@ -1726,10 +1803,7 @@
 
         try { renderBgThumb(); } catch (e) { console.error('[RP分享图] 缩略图失败', e); }
         // 上传成功后立刻刷新详细设置里的图片栏，让滑块马上出现
-        try {
-          var advBox2 = document.querySelector('.rpsi-adv-inline.open');
-          if (advBox2) renderInlineAdv(advBox2);
-        } catch (e) { console.error('[RP分享图] 刷新详细设置失败', e); }
+        try { refreshImageWindow(); } catch (e) { console.error('[RP分享图] 刷新浮窗失败', e); }
         try { redraw(); } catch (e) { console.error('[RP分享图] 重绘失败', e); }
         try { syncControls(); } catch (e) { console.error('[RP分享图] syncControls 失败', e); }
 
@@ -1763,19 +1837,72 @@
   }
 
   /** 在右侧面板内渲染详细设置，不弹窗 */
-  function renderInlineAdv(box) {
-    var hasImage = !!customBgImg;
+  /**
+   * 打开设置浮窗。type 为 text 或 image，两个可以同时打开。
+   */
+  function openToolWindow(type) {
+    var winId = 'rpsi-win-' + type;
+    var exist = document.getElementById(winId);
+    if (exist) {
+      exist.remove();
+      return;
+    }
 
-    // 文字和图片两栏直接铺开，中间用竖线分隔，不需要点击切换
-    box.innerHTML =
-      '<div class="rpsi-adv-title">详细设置</div>' +
-      '<div class="rpsi-adv-cols">' +
-      '<div class="rpsi-adv-col"><div class="rpsi-col-head">文字</div><div class="rpsi-col-body rpsi-col-text"></div></div>' +
-      '<div class="rpsi-adv-col"><div class="rpsi-col-head">图片</div><div class="rpsi-col-body rpsi-col-image"></div></div>' +
-      '</div>';
+    var isText = type === 'text';
 
-    renderTextTab(box.querySelector('.rpsi-col-text'));
-    renderImageTab(box.querySelector('.rpsi-col-image'), hasImage);
+    var win = document.createElement('div');
+    win.id = winId;
+    win.className = 'rpsi-win';
+    win.innerHTML =
+      '<div class="rpsi-win-head"><span>' +
+      (isText ? '文字设置' : '图片设置') +
+      '</span><button class="rpsi-win-x" type="button">×</button></div>' +
+      '<div class="rpsi-win-body"></div>';
+
+    win.style.left = isText ? '140px' : '430px';
+    win.style.top = '120px';
+
+    document.body.appendChild(win);
+
+    var body = win.querySelector('.rpsi-win-body');
+    if (isText) renderTextTab(body);
+    else renderImageTab(body, !!customBgImg);
+
+    var head = win.querySelector('.rpsi-win-head');
+    var drag = null;
+    // 拖拽逻辑作用在标题栏上，而 × 也在标题栏里。
+    // 用 pointerCapture 之后，点击的 click 事件会落到标题栏上，
+    // × 自己的 click 就被吞掉了——这是它关不掉的原因。
+    // 所以 × 一律按 pointerdown 处理，不跟拖拽抢。
+    win.querySelector('.rpsi-win-x').addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      drag = null;
+      win.remove();
+    });
+    head.addEventListener('pointerdown', function (e) {
+      // 点在 × 上就交给上面的处理，不要开始拖
+      if (e.target && e.target.closest && e.target.closest('.rpsi-win-x')) return;
+      drag = { x: e.clientX - win.offsetLeft, y: e.clientY - win.offsetTop };
+      try { head.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    head.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      win.style.left = e.clientX - drag.x + 'px';
+      win.style.top = e.clientY - drag.y + 'px';
+    });
+    head.addEventListener('pointerup', function (e) {
+      drag = null;
+      try { head.releasePointerCapture(e.pointerId); } catch (err) {}
+    });
+  }
+
+  /** 图片状态变化后，刷新已打开的图片浮窗 */
+  function refreshImageWindow() {
+    var w = document.getElementById('rpsi-win-image');
+    if (!w) return;
+    var b = w.querySelector('.rpsi-win-body');
+    if (b) renderImageTab(b, !!customBgImg);
   }
 
   /**
@@ -1787,8 +1914,8 @@
     return (
       '<div class="rpsi-slider-row">' +
       '<span class="rpsi-slider-label">' + label + '</span>' +
-      '<input type="number" class="rpsi-slider-num" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
       '<input type="range" class="rpsi-slider" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
+      '<input type="number" class="rpsi-slider-num" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" />' +
       '</div>'
     );
   }
@@ -1908,12 +2035,10 @@
       sliderRow('横向缩放 %', 'imageScaleX', 50, 200, 5) +
       sliderRow('纵向缩放 %', 'imageScaleY', 50, 200, 5) +
       '<div class="rpsi-section-title">边框</div>' +
-      sliderRow('边框粗细', 'imageBorder', 0, 10, 1) +
+      sliderRow('横向粗细', 'imageBorderH', 0, 10, 1) +
+      sliderRow('纵向粗细', 'imageBorderV', 0, 10, 1) +
       '<div class="rpsi-adv-row"><span class="rpsi-label">边框颜色</span>' +
-      '<span class="rpsi-border-swatches">' +
-      '<button class="rpsi-swatch" data-c="#000000" type="button" title="黑"></button>' +
-      '<button class="rpsi-swatch" data-c="#ffffff" type="button" title="白"></button>' +
-      '</span></div>' +
+      '<input type="color" class="rpsi-bordercolor" value="' + (settings.imageBorderColor || '#000000') + '" /></div>' +
       '<div class="rpsi-section-title">操作</div>' +
       '<div class="rpsi-btn-row">' +
       '<button class="rpsi-btn rpsi-img-reset" type="button">重置</button>' +
@@ -1945,19 +2070,14 @@
       });
     });
 
-    box.querySelectorAll('.rpsi-swatch').forEach(function (sw) {
-      var col = sw.getAttribute('data-c');
-      sw.style.background = col;
-      sw.classList.toggle('on', (settings.imageBorderColor || '#000000') === col);
-      sw.addEventListener('click', function () {
-        settings.imageBorderColor = col;
+    var bcol = box.querySelector('.rpsi-bordercolor');
+    if (bcol) {
+      bcol.addEventListener('input', function () {
+        settings.imageBorderColor = bcol.value;
         saveSettings();
-        box.querySelectorAll('.rpsi-swatch').forEach(function (x) {
-          x.classList.toggle('on', x === sw);
-        });
         redraw();
       });
-    });
+    }
 
     box.querySelector('.rpsi-img-reset').addEventListener('click', function () {
       settings.imageBrightness = 100;
@@ -1967,6 +2087,8 @@
       settings.imageScaleX = 100;
       settings.imageScaleY = 100;
       settings.imageBorder = 0;
+      settings.imageBorderH = 0;
+      settings.imageBorderV = 0;
       settings.imageBorderColor = '#000000';
       saveSettings();
       renderImageTab(box, true);
@@ -2462,6 +2584,19 @@
     console.log('[RP分享图] 上传监听已挂载');
   }
 
+  /**
+   * Esc 关闭。挂在 window 捕获阶段，即使别处 stopPropagation 也能收到。
+   */
+  function bindEscClose() {
+    if (bindEscClose.bound) return;
+    bindEscClose.bound = true;
+    window.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape' && ev.key !== 'Esc') return;
+      var m = document.getElementById(MODAL_ID);
+      if (m && !m.hidden) closeModal();
+    }, true);
+  }
+
   function init() {
     // 每一步单独兜住错误，避免某一块失败后整串都不执行
     safe(injectStyle);
@@ -2496,6 +2631,7 @@
 
     // 点击段落即选中 / 取消；相机点击也走这里
     document.addEventListener('click', onDocumentClick, true);
+    safe(bindEscClose);
 
     window.addEventListener('pagehide', destroy, { once: true });
     console.log('[RP分享图] 插件已加载');
