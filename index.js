@@ -953,7 +953,7 @@
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
-      '<label class="rpsi-file-label">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" /></label>' +
+      '<button class="rpsi-btn rpsi-bg-pick" type="button" style="width:100%">上传背景图</button>' +
       '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
       '<input type="color" class="rpsi-bgcolor" />' +
@@ -1133,28 +1133,34 @@
       redraw();
     });
 
-    // 背景图上传：label 点击后显式触发 input，兼容部分浏览器
-    var bgInput = el.querySelector('.rpsi-bg-file');
-    if (bgInput) {
-      var bgLabel = bgInput.closest('.rpsi-file-label');
-      if (bgLabel) {
-        bgLabel.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          bgInput.click();
-        });
-      }
-      bgInput.addEventListener('change', function (ev) {
-        var file = ev.target.files && ev.target.files[0];
-        if (!file) return;
-        loadBgImage(file, null);
-        // 清空 value，允许连续上传同一张图
-        ev.target.value = '';
+    // 背景图上传：用一个挂在 body 上的 file input，点按钮直接触发
+    var bgPick = el.querySelector('.rpsi-bg-pick');
+    if (bgPick) {
+      bgPick.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+
+        var picker = document.getElementById('rp-share-bg-input');
+        if (!picker) {
+          picker = document.createElement('input');
+          picker.type = 'file';
+          picker.accept = 'image/*';
+          picker.id = 'rp-share-bg-input';
+          picker.style.display = 'none';
+          document.body.appendChild(picker);
+
+          picker.addEventListener('change', function (e2) {
+            var f = e2.target.files && e2.target.files[0];
+            if (!f) return;
+            console.log('[RP分享图] 已选择文件:', f.name, f.size);
+            loadBgImage(f, null);
+            picker.value = '';
+          });
+        }
+        picker.click();
       });
     }
-
-
   }
-
   function clamp(v, lo, hi, fallback) {
     if (!isFinite(v)) return fallback;
     return Math.max(lo, Math.min(hi, v));
@@ -1586,7 +1592,7 @@
       '<div class="rpsi-group"><div class="rpsi-label">模糊度</div>' +
       '<input type="range" data-k="imageBlur" min="0" max="20" step="0.5" value="' + settings.imageBlur + '" />' +
       '<div class="rpsi-hint">模糊背景可以突出文字</div></div>' +
-      '<div class="rpsi-group"><label class="rpsi-file-label">更换背景图<input type="file" accept="image/*" class="rpsi-bg-change" /></label></div>';
+      '<div class="rpsi-group"><button class="rpsi-btn rpsi-bg-change" type="button" style="width:100%">更换背景图</button></div>';
 
     box.querySelectorAll('input[type=range][data-k]').forEach(function (inp) {
       inp.addEventListener('input', function () {
@@ -1596,10 +1602,33 @@
       });
     });
 
-    box.querySelector('.rpsi-bg-change').addEventListener('change', function (ev) {
-      var file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      loadBgImage(file, function () { renderImageTab(box, true); });
+    box.querySelector('.rpsi-bg-change').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      var picker = document.getElementById('rp-share-bg-input');
+      if (!picker) {
+        picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/*';
+        picker.id = 'rp-share-bg-input';
+        picker.style.display = 'none';
+        document.body.appendChild(picker);
+        picker.addEventListener('change', function (e2) {
+          var f = e2.target.files && e2.target.files[0];
+          if (!f) return;
+          loadBgImage(f, null);
+          picker.value = '';
+        });
+      }
+      // 重新挂 change 监听，保证这里能刷新图片页
+      picker.onchange = function () {
+        var f = picker.files && picker.files[0];
+        if (!f) return;
+        loadBgImage(f, function () { renderImageTab(box, true); });
+        picker.value = '';
+      };
+      picker.click();
     });
   }
 
