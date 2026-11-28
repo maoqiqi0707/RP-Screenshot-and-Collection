@@ -1158,14 +1158,21 @@
 
     // 背景图上传：文件选择、拖拽、粘贴三路都支持
     // 背景图上传：最朴素的监听
+    // 背景图上传
     var bgFile = el.querySelector('.rpsi-bg-file');
+    console.log('[RP分享图] 找上传框:', !!bgFile);
     if (bgFile) {
       bgFile.addEventListener('change', function (ev) {
+        console.log('[RP分享图] change 触发, files:', ev.target.files && ev.target.files.length);
         var file = ev.target.files && ev.target.files[0];
-        if (!file) return;
+        if (!file) {
+          console.warn('[RP分享图] 没拿到文件');
+          return;
+        }
         loadBgImage(file, null);
-        ev.target.value = '';
       });
+    } else {
+      console.error('[RP分享图] 上传框不存在');
     }
     // 拖拽：把图片拖到提示区
     var drop = el.querySelector('.rpsi-bg-drop');
