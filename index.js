@@ -967,6 +967,7 @@
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
       '<label class="rpsi-btn rpsi-bg-pick" style="display:block;width:100%;text-align:center;cursor:pointer">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" /></label>' +
+      '<div class="rpsi-bg-drop">把图片拖到这里，或按 Ctrl+V 粘贴</div>' +
       '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
       '<input type="color" class="rpsi-bgcolor" />' +
@@ -1146,7 +1147,7 @@
       redraw();
     });
 
-    // 背景图上传：直接监听 input 的 change
+    // 背景图上传：文件选择、拖拽、粘贴三路都支持
     var bgFile = el.querySelector('.rpsi-bg-file');
     if (bgFile) {
       bgFile.addEventListener('change', function (ev) {
@@ -1155,6 +1156,51 @@
         console.log('[RP分享图] 已选择文件:', file.name, file.size);
         loadBgImage(file, null);
         ev.target.value = '';
+      });
+    }
+
+    // 拖拽：把图片拖到提示区
+    var drop = el.querySelector('.rpsi-bg-drop');
+    if (drop) {
+      ['dragenter', 'dragover'].forEach(function (t) {
+        drop.addEventListener(t, function (e2) {
+          e2.preventDefault();
+          e2.stopPropagation();
+          drop.classList.add('over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (t) {
+        drop.addEventListener(t, function (e2) {
+          e2.preventDefault();
+          e2.stopPropagation();
+          drop.classList.remove('over');
+        });
+      });
+      drop.addEventListener('drop', function (e2) {
+        var f = e2.dataTransfer && e2.dataTransfer.files && e2.dataTransfer.files[0];
+        if (f && f.type.indexOf('image') === 0) {
+          loadBgImage(f, null);
+        }
+      });
+    }
+
+    // 粘贴：面板打开时按 Ctrl+V 直接读剪贴板图片
+    if (!el._rpsiPasteBound) {
+      el._rpsiPasteBound = true;
+      document.addEventListener('paste', function (e2) {
+        if (!modalEl || modalEl.hidden) return;
+        var items = e2.clipboardData && e2.clipboardData.items;
+        if (!items) return;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].type.indexOf('image') === 0) {
+            var f2 = items[i].getAsFile();
+            if (f2) {
+              loadBgImage(f2, null);
+              e2.preventDefault();
+              break;
+            }
+          }
+        }
       });
     }
   }
@@ -1415,23 +1461,41 @@
 
   /** 读取并应用一张背景图 */
   function loadBgImage(file, done) {
+    console.log('[RP分享图] 开始读取图片', file.name, file.size);
+
     var reader = new FileReader();
+
+    reader.onerror = function () {
+      console.error('[RP分享图] 读取文件失败', reader.error);
+      if (typeof toastr !== 'undefined') toastr.error('读取文件失败');
+    };
+
     reader.onload = function () {
+      console.log('[RP分享图] 文件已读成 dataURL，长度:', String(reader.result).length);
+
       var img = new Image();
       img.onload = function () {
+        console.log('[RP分享图] 图片解码成功', img.width + 'x' + img.height);
         customBgImg = img;
         settings.theme = 'custom';
         saveSettings();
-        syncControls();
-        renderBgThumb();
-        redraw();
+
+        // 每一步单独兜错，避免某一步失败导致图不显示却看不到原因
+        try { syncControls(); } catch (e) { console.error('[RP分享图] syncControls 失败', e); }
+        try { renderBgThumb(); } catch (e) { console.error('[RP分享图] 缩略图失败', e); }
+        try { redraw(); } catch (e) { console.error('[RP分享图] 重绘失败', e); }
+
         if (typeof done === 'function') done();
       };
-      img.onerror = function () {
-        if (typeof toastr !== 'undefined') toastr.error('图片读取失败');
+
+      img.onerror = function (e) {
+        console.error('[RP分享图] 图片解码失败', e);
+        if (typeof toastr !== 'undefined') toastr.error('图片格式不支持或已损坏');
       };
+
       img.src = reader.result;
     };
+
     reader.readAsDataURL(file);
   }
 
