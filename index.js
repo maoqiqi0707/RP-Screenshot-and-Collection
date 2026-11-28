@@ -165,10 +165,10 @@
       '#' + MODAL_ID + ' .rpsi-tab{background:none;border:1px solid transparent;color:rgba(220,220,226,.6);font-family:inherit;font-size:13px;padding:4px 14px;border-radius:7px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-tab.on{color:#e0cfa8;background:rgba(201,169,97,.16);border-color:rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
-      '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px;align-items:stretch;max-height:74vh}',
-      '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0;display:flex;flex-direction:column}',
-      '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none;overflow-y:auto;max-height:72vh}',
-      '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;flex:1;min-height:200px;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
+      '#' + MODAL_ID + ' .rpsi-body{display:flex;gap:16px;padding:16px}',
+      '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
+      '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
+      '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;min-height:420px;max-height:72vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb-wrap{margin-top:7px}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb-img{width:100%;height:100%;object-fit:cover;display:block}',
@@ -182,7 +182,7 @@
       '#' + MODAL_ID + ' .rpsi-seg-adv button{background:none;border:none;color:rgba(220,220,226,.5);font-family:inherit;font-size:12px;padding:2px 12px;border-radius:5px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-seg-adv button.on{color:#e0cfa8;background:rgba(201,169,97,.18)}',
       '#' + MODAL_ID + ' input[type=range]{width:100%;accent-color:#c9a961}',
-      '#' + MODAL_ID + ' .rpsi-adv-disabled{padding:20px 0;text-align:center;opacity:.4;font-size:12px;line-height:1.8}',      '#' + MODAL_ID + ' canvas{display:block;max-width:100%;max-height:100%;height:auto;margin:0 auto;object-fit:contain}',
+      '#' + MODAL_ID + ' .rpsi-adv-disabled{padding:20px 0;text-align:center;opacity:.4;font-size:12px;line-height:1.8}',      '#' + MODAL_ID + ' canvas{display:block;max-width:100%}',
       '#rp-share-image-modal .rpsi-size-label{font-size:11px;opacity:.5;margin-bottom:6px}',
       '#' + MODAL_ID + ' .rpsi-group{margin-bottom:13px}',
       '#' + MODAL_ID + ' .rpsi-label{font-size:12px;opacity:.62;margin-bottom:6px}',
@@ -408,16 +408,18 @@
       var scale = Math.max(canvas.width / customBgImg.width, h / customBgImg.height);
       var dw = customBgImg.width * scale;
       var dh = customBgImg.height * scale;
-      // 明暗度与模糊度作用于背景图
+      // 明暗度与模糊度只作用于背景图。用 save/restore 包住，
+      // 保证滤镜不会残留到后面的文字绘制上。
       var bright = Math.max(30, Math.min(150, settings.imageBrightness || 100)) / 100;
       var blurPx = Math.max(0, Math.min(20, settings.imageBlur || 0));
+      ctx.save();
       try {
         ctx.filter = 'brightness(' + bright + ') blur(' + blurPx + 'px)';
       } catch (e) {
         /* 老浏览器不支持 filter 时跳过 */
       }
       ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
-      ctx.filter = 'none';
+      ctx.restore();
     } else if (settings.theme === 'custom') {
       ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
       ctx.fillRect(0, 0, canvas.width, h);
@@ -576,6 +578,17 @@
   }
 
   function enterSelectMode() {
+    // 已有选段时，重新开始会替换掉之前选的，先提醒一句
+    if (picked.length > 0) {
+      if (typeof toastr !== 'undefined') {
+        toastr.info('已清空之前选的 ' + picked.length + ' 段，重新开始选择', '', { timeOut: 2000 });
+      }
+      picked = [];
+      savePicked();
+      updateBadge();
+      refreshModalIfOpen();
+    }
+
     selectMode = true;
     pendingSelection = null;
     enterSelectHighlight();
@@ -953,7 +966,7 @@
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
-      '<button class="rpsi-btn rpsi-bg-pick" type="button" style="width:100%">上传背景图</button>' +
+      '<label class="rpsi-btn rpsi-bg-pick" style="display:block;width:100%;text-align:center;cursor:pointer">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" /></label>' +
       '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
       '<input type="color" class="rpsi-bgcolor" />' +
@@ -1133,31 +1146,15 @@
       redraw();
     });
 
-    // 背景图上传：用一个挂在 body 上的 file input，点按钮直接触发
-    var bgPick = el.querySelector('.rpsi-bg-pick');
-    if (bgPick) {
-      bgPick.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-
-        var picker = document.getElementById('rp-share-bg-input');
-        if (!picker) {
-          picker = document.createElement('input');
-          picker.type = 'file';
-          picker.accept = 'image/*';
-          picker.id = 'rp-share-bg-input';
-          picker.style.display = 'none';
-          document.body.appendChild(picker);
-
-          picker.addEventListener('change', function (e2) {
-            var f = e2.target.files && e2.target.files[0];
-            if (!f) return;
-            console.log('[RP分享图] 已选择文件:', f.name, f.size);
-            loadBgImage(f, null);
-            picker.value = '';
-          });
-        }
-        picker.click();
+    // 背景图上传：直接监听 input 的 change
+    var bgFile = el.querySelector('.rpsi-bg-file');
+    if (bgFile) {
+      bgFile.addEventListener('change', function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        console.log('[RP分享图] 已选择文件:', file.name, file.size);
+        loadBgImage(file, null);
+        ev.target.value = '';
       });
     }
   }
