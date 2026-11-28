@@ -323,7 +323,7 @@
    * 把分享篮里的段落画到画布上。
    * 支持一列 / 两列；两列时按段落顺序轮流分到左右两侧。
    */
-  function drawImage(canvas, customBgImg, texts) {
+  function renderCanvas(canvas, bgImage, texts) {
     var size = canvasSize();
     canvas.width = size.w;
 
@@ -405,10 +405,10 @@
 
     // 背景
     console.log('[RP分享图] 绘制背景检查 - theme:', settings.theme, '有图:', !!customBgImg);
-    if (settings.theme === 'custom' && customBgImg) {
-      var scale = Math.max(canvas.width / customBgImg.width, h / customBgImg.height);
-      var dw = customBgImg.width * scale;
-      var dh = customBgImg.height * scale;
+    if (settings.theme === 'custom' && bgImage) {
+      var scale = Math.max(canvas.width / bgImage.width, h / bgImage.height);
+      var dw = bgImage.width * scale;
+      var dh = bgImage.height * scale;
       // 明暗度与模糊度只作用于背景图。用 save/restore 包住，
       // 保证滤镜不会残留到后面的文字绘制上。
       var bright = Math.max(30, Math.min(150, settings.imageBrightness || 100)) / 100;
@@ -423,7 +423,7 @@
         }
       }
       try {
-        ctx.drawImage(customBgImg, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.drawImage(bgImage, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
       } catch (e2) {
         console.error('[RP分享图] 背景绘制失败', e2);
       }
@@ -1309,7 +1309,7 @@
     }
 
     try {
-      drawImage(previewCanvas, customBgImg, maskedTexts());
+      renderCanvas(previewCanvas, customBgImg, maskedTexts());
       // 把实际画布尺寸显示出来，切到自定义时能直观看到变化
       updateSizeLabel();
     } catch (e) {
@@ -2122,7 +2122,7 @@
       return;
     }
     try {
-      drawImage(previewCanvas, customBgImg, maskedTexts());
+      renderCanvas(previewCanvas, customBgImg, maskedTexts());
       downloadCanvas(previewCanvas);
     } catch (e) {
       console.error('[RP分享图] 导出失败', e);
