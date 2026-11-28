@@ -1482,6 +1482,12 @@
   }
 
   /** 读取并应用一张背景图 */
+  /**
+   * 读取并应用一张背景图。
+   *
+   * 不用 img.onload 单一等待：浏览器的懒加载会把 load 事件延后，
+   * 甚至永远不触发。这里改为先赋值、再轮询 complete 状态，双保险。
+   */
   function loadBgImage(file, done) {
     console.log('[RP分享图] 开始读取图片', file.name, file.size);
 
@@ -1496,40 +1502,50 @@
       var raw = String(reader.result);
       console.log('[RP分享图] dataURL 长度:', raw.length);
 
-      var img = new Image();
-      img.onload = function () {
-        console.log('[RP分享图] 图片解码成功', img.width + 'x' + img.height);
+      var img = document.createElement('img');
+      img.loading = 'eager';
+      img.decoding = 'sync';
+
+      var applied = false;
+
+      function apply() {
+        if (applied) return;
+        if (!img.complete || !img.naturalWidth) return;
+        applied = true;
+
+        console.log('[RP分享图] 图片就绪', img.naturalWidth + 'x' + img.naturalHeight);
         customBgImg = img;
         settings.theme = 'custom';
         saveSettings();
 
-        // 先只做最必要的两步，确保图能显示出来
-        try {
-          renderBgThumb();
-          console.log('[RP分享图] 缩略图已渲染');
-        } catch (e) {
-          console.error('[RP分享图] 缩略图失败', e);
-        }
-
-        try {
-          redraw();
-          console.log('[RP分享图] 重绘完成');
-        } catch (e) {
-          console.error('[RP分享图] 重绘失败', e);
-        }
-
-        // 控件同步放在最后，即使它出错也不影响图片显示
+        try { renderBgThumb(); } catch (e) { console.error('[RP分享图] 缩略图失败', e); }
+        try { redraw(); } catch (e) { console.error('[RP分享图] 重绘失败', e); }
         try { syncControls(); } catch (e) { console.error('[RP分享图] syncControls 失败', e); }
 
         if (typeof done === 'function') done();
-      };
+      }
 
-      img.onerror = function (e) {
-        console.error('[RP分享图] 图片解码失败', e);
+      img.onload = apply;
+      img.onerror = function () {
+        console.error('[RP分享图] 图片解码失败');
         if (typeof toastr !== 'undefined') toastr.error('图片格式不支持或已损坏');
       };
 
-      img.src = reader.result;
+      img.src = raw;
+
+      // 轮询兜底：即使 load 事件没来，只要图已就绪就应用
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries += 1;
+        if (applied || tries > 50) {
+          clearInterval(timer);
+          return;
+        }
+        if (img.complete && img.naturalWidth > 0) {
+          clearInterval(timer);
+          apply();
+        }
+      }, 60);
     };
 
     reader.readAsDataURL(file);
