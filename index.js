@@ -766,6 +766,11 @@
 
   function decorateMessages() {
     var mesNodes = document.querySelectorAll('.mes[mesid]');
+    // 调试用：确认找到几条消息。定位问题后可删掉这行。
+    if (!decorateMessages.logged && mesNodes.length) {
+      decorateMessages.logged = true;
+      console.log('[RP分享图] 找到消息条数:', mesNodes.length);
+    }
     for (var i = 0; i < mesNodes.length; i++) {
       var node = mesNodes[i];
       if (node.querySelector('.rpsi-cam')) continue;
@@ -2017,13 +2022,33 @@
 
   /* ============================================================ 启动 */
 
+  /** 执行一段初始化逻辑，出错只记日志，不打断后面的步骤 */
+  function safe(fn) {
+    try {
+      fn();
+    } catch (e) {
+      console.error('[RP分享图] 初始化步骤失败:', e);
+    }
+  }
+
   function init() {
-    injectStyle();
-    buildFab();
-    buildModal();
-    buildSelectBar();
-    decorateMessages();
-    startObserver();
+    // 每一步单独兜住错误，避免某一块失败后整串都不执行
+    safe(injectStyle);
+    safe(buildFab);
+    safe(buildModal);
+    safe(buildSelectBar);
+    safe(decorateMessages);
+    safe(startObserver);
+
+    // 相机兜底：不管前面哪步失败，这里独立再补一次
+    safe(function () {
+      var tries = 0;
+      var t = setInterval(function () {
+        safe(decorateMessages);
+        tries += 1;
+        if (tries > 30) clearInterval(t);
+      }, 800);
+    });
 
     // 点击段落即选中 / 取消；相机点击也走这里
     document.addEventListener('click', onDocumentClick, true);
