@@ -57,6 +57,12 @@
     outlineColor: '#000000',
     imageBrightness: 100,
     imageBlur: 0,
+    imageX: 0,
+    imageY: 0,
+    imageScaleX: 100,
+    imageScaleY: 100,
+    imageBorder: 0,
+    imageBorderColor: '#000000',
   };
 
   var settings = loadSettings();
@@ -169,7 +175,20 @@
       '#' + MODAL_ID + ' .rpsi-left{flex:1;min-width:0}',
       '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;min-height:420px;max-height:72vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
-      '#' + MODAL_ID + ' .rpsi-bg-thumb-wrap{margin-top:7px}',
+      '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:10px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}',
+      '#' + MODAL_ID + ' .rpsi-btn-row{display:flex;gap:8px}',
+      '#' + MODAL_ID + ' .rpsi-btn-row .rpsi-btn{flex:1}',
+      '#' + MODAL_ID + ' .rpsi-border-swatches{display:flex;gap:6px}',
+      '#' + MODAL_ID + ' .rpsi-swatch{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}',
+      '#' + MODAL_ID + ' .rpsi-swatch.on{border-color:#c9a961;box-shadow:0 0 0 2px rgba(201,169,97,.35)}',      '#' + MODAL_ID + ' .rpsi-thumb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:7px}',
+      '#' + MODAL_ID + ' .rpsi-thumb-cell{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;border:2px solid transparent;cursor:pointer;background:#000}',
+      '#' + MODAL_ID + ' .rpsi-thumb-cell.cur{border-color:#c9a961}',
+      '#' + MODAL_ID + ' .rpsi-thumb-cell img{width:100%;height:100%;object-fit:cover;display:block}',
+      '#' + MODAL_ID + ' .rpsi-thumb-del{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;border:none;background:rgba(0,0,0,.75);color:#e8a0a0;font-size:12px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}',
+      '#' + MODAL_ID + ' .rpsi-thumb-del:hover{background:rgba(194,80,80,.9);color:#fff}',
+      '#' + MODAL_ID + ' .rpsi-thumb-pager{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px;font-size:11px;opacity:.75}',
+      '#' + MODAL_ID + ' .rpsi-thumb-pager button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:4px;cursor:pointer;padding:0 7px;font-size:13px;line-height:1.4}',
+      '#' + MODAL_ID + ' .rpsi-thumb-pager button:disabled{opacity:.3;cursor:default}',      '#' + MODAL_ID + ' .rpsi-bg-thumb-wrap{margin-top:7px}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid rgba(201,169,97,.4)}',
       '#' + MODAL_ID + ' .rpsi-bg-thumb-img{width:100%;height:100%;object-fit:cover;display:block}',
       '#' + MODAL_ID + ' .rpsi-bg-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.72);color:#e8a0a0;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}',
@@ -423,12 +442,22 @@
         }
       }
       try {
-        ctx.drawImage(bgImage, (canvas.width - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.drawImage(bgImage, dx, dy, dw, dh);
       } catch (e2) {
         console.error('[RP分享图] 背景绘制失败', e2);
       }
       ctx.filter = 'none';
       ctx.restore();
+
+      // 边框：0 为无边框，值越大越粗
+      var bw = settings.imageBorder || 0;
+      if (bw > 0) {
+        ctx.save();
+        ctx.strokeStyle = settings.imageBorderColor || '#000000';
+        ctx.lineWidth = bw * 2;
+        ctx.strokeRect(bw, bw, canvas.width - bw * 2, h - bw * 2);
+        ctx.restore();
+      }
     } else if (settings.theme === 'custom') {
       ctx.fillStyle = settings.customBgColor || DEFAULTS.customBgColor;
       ctx.fillRect(0, 0, canvas.width, h);
@@ -975,7 +1004,7 @@
       '<button type="button" data-val="custom">自定义</button>' +
       '</div>' +
       '<div class="rpsi-custom-bg" style="margin-top:7px">' +
-      '<input type="file" accept="image/*" class="rpsi-bg-file" style="display:block;width:100%;margin-bottom:6px;font-size:11px" />' +
+      '<label class="rpsi-btn" style="display:block;width:100%;text-align:center;cursor:pointer;margin-bottom:6px">上传背景图<input type="file" accept="image/*" class="rpsi-bg-file" style="display:none" /></label>' +
       '<div class="rpsi-bg-drop">把图片拖到这里，或按 Ctrl+V 粘贴</div>' +
       '<div class="rpsi-bg-thumb-wrap"></div>' +
       '<div class="rpsi-label" style="margin-top:8px">或选一个底色</div>' +
@@ -1445,43 +1474,87 @@
   }
 
   /** 渲染已上传背景图的缩略图，带删除按钮 */
-  function renderBgThumb() {
-    // 不依赖 modalEl，直接在文档里找容器，避免引用失效
-    var wrap = document.querySelector('.rpsi-bg-thumb-wrap');
-    if (!wrap) {
-      console.warn('[RP分享图] 找不到缩略图容器');
-      return;
-    }
+  /** 已上传的背景图列表，每个元素是 Image 对象 */
+  var bgImages = [];
+  /** 当前显示的页，每页三张 */
+  var bgPage = 0;
 
-    if (!customBgImg) {
+  function renderBgThumb() {
+    var wrap = document.querySelector('.rpsi-bg-thumb-wrap');
+    if (!wrap) return;
+
+    if (!bgImages.length) {
       wrap.innerHTML = '';
       return;
     }
 
-    wrap.innerHTML =
-      '<div class="rpsi-bg-thumb">' +
-      '<img class="rpsi-bg-thumb-img" />' +
-      '<button class="rpsi-bg-del" type="button" title="删除这张背景图">🗑</button>' +
-      '</div>';
+    var perPage = 3;
+    var totalPages = Math.ceil(bgImages.length / perPage);
+    if (bgPage >= totalPages) bgPage = totalPages - 1;
+    if (bgPage < 0) bgPage = 0;
 
-    var img = wrap.querySelector('.rpsi-bg-thumb-img');
-    img.src = customBgImg.src;
+    var startIdx = bgPage * perPage;
+    var pageItems = bgImages.slice(startIdx, startIdx + perPage);
 
-    wrap.querySelector('.rpsi-bg-del').addEventListener('click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      customBgImg = null;
-      // 删掉图后回退到护眼日间，避免画面空白
-      settings.theme = 'day';
-      saveSettings();
-      syncControls();
-      renderBgThumb();
-      redraw();
-      if (typeof toastr !== 'undefined') toastr.info('已删除背景图');
+    var html = '<div class="rpsi-thumb-grid">';
+    pageItems.forEach(function (im, k) {
+      var realIdx = startIdx + k;
+      var isCur = customBgImg === im;
+      html +=
+        '<div class="rpsi-thumb-cell' + (isCur ? ' cur' : '') + '" data-idx="' + realIdx + '">' +
+        '<img src="' + im.src + '" />' +
+        '<button class="rpsi-thumb-del" type="button" data-idx="' + realIdx + '" title="删除">×</button>' +
+        '</div>';
     });
-  }
+    html += '</div>';
 
-  /** 读取并应用一张背景图 */
+    if (totalPages > 1) {
+      html +=
+        '<div class="rpsi-thumb-pager">' +
+        '<button class="rpsi-pg-prev" type="button"' + (bgPage === 0 ? ' disabled' : '') + '>‹</button>' +
+        '<span>' + (bgPage + 1) + ' / ' + totalPages + '</span>' +
+        '<button class="rpsi-pg-next" type="button"' + (bgPage >= totalPages - 1 ? ' disabled' : '') + '>›</button>' +
+        '</div>';
+    }
+
+    wrap.innerHTML = html;
+
+    // 点缩略图切换成这张
+    wrap.querySelectorAll('.rpsi-thumb-cell').forEach(function (cell) {
+      cell.addEventListener('click', function (ev) {
+        if (ev.target.closest('.rpsi-thumb-del')) return;
+        var idx = Number(cell.getAttribute('data-idx'));
+        customBgImg = bgImages[idx];
+        settings.theme = 'custom';
+        saveSettings();
+        renderBgThumb();
+        redraw();
+      });
+    });
+
+    // 删除
+    wrap.querySelectorAll('.rpsi-thumb-del').forEach(function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var idx = Number(btn.getAttribute('data-idx'));
+        var removed = bgImages[idx];
+        bgImages.splice(idx, 1);
+        if (customBgImg === removed) {
+          customBgImg = bgImages.length ? bgImages[0] : null;
+          if (!customBgImg) settings.theme = 'day';
+          saveSettings();
+        }
+        renderBgThumb();
+        redraw();
+      });
+    });
+
+    var prev = wrap.querySelector('.rpsi-pg-prev');
+    var next = wrap.querySelector('.rpsi-pg-next');
+    if (prev) prev.addEventListener('click', function () { bgPage -= 1; renderBgThumb(); });
+    if (next) next.addEventListener('click', function () { bgPage += 1; renderBgThumb(); });
+  }  /** 读取并应用一张背景图 */
   /**
    * 读取并应用一张背景图。
    *
@@ -1514,6 +1587,14 @@
         applied = true;
 
         console.log('[RP分享图] 图片就绪', img.naturalWidth + 'x' + img.naturalHeight);
+
+        // 加进图库，重复上传同一张不重复加
+        var dup = bgImages.some(function (x) { return x.src === img.src; });
+        if (!dup) {
+          bgImages.push(img);
+          bgPage = Math.floor((bgImages.length - 1) / 3);
+        }
+
         customBgImg = img;
         settings.theme = 'custom';
         saveSettings();
@@ -1699,26 +1780,89 @@
     }
 
     box.innerHTML =
-      '<div class="rpsi-group"><div class="rpsi-label">明暗度</div>' +
-      '<input type="range" data-k="imageBrightness" min="30" max="150" value="' + settings.imageBrightness + '" />' +
-      '<div class="rpsi-hint">数值越低越暗，压暗能让白字更清楚</div></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">模糊度</div>' +
-      '<input type="range" data-k="imageBlur" min="0" max="20" step="0.5" value="' + settings.imageBlur + '" />' +
-      '<div class="rpsi-hint">模糊背景可以突出文字</div></div>' +
-      '<div class="rpsi-group"><button class="rpsi-btn rpsi-bg-change" type="button" style="width:100%">更换背景图</button></div>';
+      '<div class="rpsi-section-title">调整</div>' +
+      sliderRow('明暗度', 'imageBrightness', 30, 150, 5) +
+      sliderRow('模糊度', 'imageBlur', 0, 20, 0.5) +
+      sliderRow('左右位移', 'imageX', -100, 100, 1) +
+      sliderRow('上下位移', 'imageY', -100, 100, 1) +
+      sliderRow('横向缩放 %', 'imageScaleX', 50, 200, 5) +
+      sliderRow('纵向缩放 %', 'imageScaleY', 50, 200, 5) +
+      '<div class="rpsi-section-title">边框</div>' +
+      sliderRow('边框粗细', 'imageBorder', 0, 10, 1) +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">边框颜色</span>' +
+      '<span class="rpsi-border-swatches">' +
+      '<button class="rpsi-swatch" data-c="#000000" type="button" title="黑"></button>' +
+      '<button class="rpsi-swatch" data-c="#ffffff" type="button" title="白"></button>' +
+      '</span></div>' +
+      '<div class="rpsi-section-title">操作</div>' +
+      '<div class="rpsi-btn-row">' +
+      '<button class="rpsi-btn rpsi-img-reset" type="button">重置</button>' +
+      '<button class="rpsi-btn primary rpsi-img-save" type="button">保存</button>' +
+      '</div>' +
+      '<div class="rpsi-group" style="margin-top:12px">' +
+      '<button class="rpsi-btn rpsi-bg-change" type="button" style="width:100%">更换背景图</button></div>';
 
-    box.querySelectorAll('input[type=range][data-k]').forEach(function (inp) {
-      inp.addEventListener('input', function () {
-        settings[inp.getAttribute('data-k')] = Number(inp.value);
+    box.querySelectorAll('.rpsi-slider-row').forEach(function (row) {
+      var range = row.querySelector('.rpsi-slider');
+      var num = row.querySelector('.rpsi-slider-num');
+      if (!range || !num) return;
+      var k = range.getAttribute('data-k');
+      range.addEventListener('input', function () {
+        num.value = range.value;
+        settings[k] = Number(range.value);
+        saveSettings();
+        redraw();
+      });
+      num.addEventListener('change', function () {
+        var v = Number(num.value);
+        if (!isFinite(v)) return;
+        v = Math.max(Number(range.min), Math.min(Number(range.max), v));
+        num.value = v;
+        range.value = v;
+        settings[k] = v;
         saveSettings();
         redraw();
       });
     });
 
+    box.querySelectorAll('.rpsi-swatch').forEach(function (sw) {
+      var col = sw.getAttribute('data-c');
+      sw.style.background = col;
+      sw.classList.toggle('on', (settings.imageBorderColor || '#000000') === col);
+      sw.addEventListener('click', function () {
+        settings.imageBorderColor = col;
+        saveSettings();
+        box.querySelectorAll('.rpsi-swatch').forEach(function (x) {
+          x.classList.toggle('on', x === sw);
+        });
+        redraw();
+      });
+    });
+
+    box.querySelector('.rpsi-img-reset').addEventListener('click', function () {
+      settings.imageBrightness = 100;
+      settings.imageBlur = 0;
+      settings.imageX = 0;
+      settings.imageY = 0;
+      settings.imageScaleX = 100;
+      settings.imageScaleY = 100;
+      settings.imageBorder = 0;
+      settings.imageBorderColor = '#000000';
+      saveSettings();
+      renderImageTab(box, true);
+      redraw();
+      if (typeof toastr !== 'undefined') toastr.info('已重置');
+    });
+
+    box.querySelector('.rpsi-img-save').addEventListener('click', function () {
+      saveSettings();
+      redraw();
+      if (typeof toastr !== 'undefined') toastr.success('已保存');
+    });
+
     box.querySelector('.rpsi-bg-change').addEventListener('click', function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
-
       var picker = document.getElementById('rp-share-bg-input');
       if (!picker) {
         picker = document.createElement('input');
@@ -1727,14 +1871,7 @@
         picker.id = 'rp-share-bg-input';
         picker.style.display = 'none';
         document.body.appendChild(picker);
-        picker.addEventListener('change', function (e2) {
-          var f = e2.target.files && e2.target.files[0];
-          if (!f) return;
-          loadBgImage(f, null);
-          picker.value = '';
-        });
       }
-      // 重新挂 change 监听，保证这里能刷新图片页
       picker.onchange = function () {
         var f = picker.files && picker.files[0];
         if (!f) return;
@@ -1745,7 +1882,6 @@
     });
   }
 
-  /** 收藏详情小窗：只读查看完整内容 */
   function showFavDetail(fav, fullText) {
     var DET = 'rp-share-detail';
     var old = document.getElementById(DET);
@@ -2185,12 +2321,34 @@
     }
   }
 
+  /**
+   * 背景图上传监听。
+   * 不放在 buildModal 里，改用事件委托挂在 document 上，
+   * 这样即使弹窗构建中途出错，上传依然可用。
+   */
+  function bindBgUpload() {
+    if (bindBgUpload.bound) return;
+    bindBgUpload.bound = true;
+
+    document.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains('rpsi-bg-file')) return;
+      var file = t.files && t.files[0];
+      console.log('[RP分享图] change 触发', file && file.name);
+      if (!file) return;
+      loadBgImage(file, null);
+    }, true);
+
+    console.log('[RP分享图] 上传监听已挂载');
+  }
+
   function init() {
     // 每一步单独兜住错误，避免某一块失败后整串都不执行
     safe(injectStyle);
     safe(buildFab);
     safe(buildModal);
     safe(buildSelectBar);
+    safe(bindBgUpload);
     safe(decorateMessages);
     safe(startObserver);
 
