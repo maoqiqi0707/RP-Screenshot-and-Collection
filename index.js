@@ -36,8 +36,8 @@
 
   var DEFAULTS = {
     layout: 'portrait', // portrait = 默认竖版 | custom = 自定义
-    customW: 800,
-    customH: 2000,
+    customW: 1000,
+    customH: 800,
     columns: 1, // 1 | 2
     theme: 'day', // day | night | custom
     fontColor: '#2b2620',
@@ -53,6 +53,7 @@
     paragraphGap: 0.6,
     textWidth: 100,
     outline: false,
+    outlineWidth: 0,
     outlineColor: '#000000',
     imageBrightness: 100,
     imageBlur: 0,
@@ -188,8 +189,14 @@
       '#' + MODAL_ID + ' .rpsi-seg{display:inline-flex;padding:2px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);flex-wrap:wrap}',
       '#' + MODAL_ID + ' .rpsi-seg button{background:none;border:none;color:rgba(220,220,226,.55);font-family:inherit;font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-seg button.on{color:#e0cfa8;background:rgba(201,169,97,.18);box-shadow:inset 0 0 0 1px rgba(201,169,97,.45)}',
-      '#' + MODAL_ID + ' input[type=text],' + '#' + MODAL_ID + ' input[type=number],' + '#' + MODAL_ID + ' select{' +
+      '#' + MODAL_ID + ' input[type=text],' + '#' + MODAL_ID + ' select{' +
         'width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);color:inherit;border-radius:6px;padding:5px 8px;font-size:12px;font-family:inherit}',
+      // 数字框做成短而居中的样式，不要太长
+      '#' + MODAL_ID + ' input[type=number]{width:88px;max-width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);color:inherit;border-radius:16px;padding:4px 10px;font-size:12px;font-family:inherit;text-align:center;appearance:textfield;-moz-appearance:textfield}',
+      '#' + MODAL_ID + ' input[type=number]::-webkit-outer-spin-button,' + '#' + MODAL_ID + ' input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
+      // 详细设置里的数字与标签并排显示
+      '#' + MODAL_ID + ' .rpsi-adv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}',
+      '#' + MODAL_ID + ' .rpsi-adv-row .rpsi-label{margin-bottom:0;flex:none}',
       '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-row2{display:flex;gap:8px}',
       '#' + MODAL_ID + ' .rpsi-row2 > *{flex:1}',
@@ -439,14 +446,30 @@
 
   /** 单行绘制，支持字距 */
   function drawLine(ctx, text, x, y, letterSpacing) {
+    var ow = settings.outlineWidth || 0;
+
+    function paint(t, px, py) {
+      if (ow > 0) {
+        // 描边：先画粗的外轮廓，再画填充字
+        ctx.save();
+        ctx.lineWidth = ow * 2;
+        ctx.strokeStyle = settings.outlineColor || '#000000';
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+        ctx.strokeText(t, px, py);
+        ctx.restore();
+      }
+      ctx.fillText(t, px, py);
+    }
+
     if (!letterSpacing) {
-      ctx.fillText(text, x, y);
+      paint(text, x, y);
       return;
     }
     var cx = x;
     for (var i = 0; i < text.length; i++) {
       var ch = text[i];
-      ctx.fillText(ch, cx, y);
+      paint(ch, cx, y);
       cx += ctx.measureText(ch).width + letterSpacing;
     }
   }
@@ -1093,22 +1116,7 @@
     el.querySelector('.rpsi-bg-file').addEventListener('change', function (ev) {
       var file = ev.target.files && ev.target.files[0];
       if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = new Image();
-        img.onload = function () {
-          customBgImg = img;
-          settings.theme = 'custom';
-          saveSettings();
-          syncControls();
-          redraw();
-        };
-        img.onerror = function () {
-          if (typeof toastr !== 'undefined') toastr.error('图片读取失败');
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      loadBgImage(file, null);
     });
 
 
@@ -1421,21 +1429,23 @@
   /** 文字详细设置页 */
   function renderTextTab(box) {
     box.innerHTML =
-      '<div class="rpsi-group"><div class="rpsi-label">字号</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">字号</span>' +
       '<input type="number" data-k="fontSize" min="10" max="48" value="' + settings.fontSize + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">行距（倍数）</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">行距</span>' +
       '<input type="number" data-k="lineHeight" min="1" max="3" step="0.05" value="' + settings.lineHeight + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">字距（像素）</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">字距</span>' +
       '<input type="number" data-k="letterSpacing" min="-2" max="12" step="0.5" value="' + settings.letterSpacing + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">段间距（倍数）</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">段间距</span>' +
       '<input type="number" data-k="paragraphGap" min="0" max="2" step="0.1" value="' + settings.paragraphGap + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">边距（像素）</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">边距</span>' +
       '<input type="number" data-k="padding" min="8" max="120" value="' + settings.padding + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">行宽（占画面百分比）</div>' +
+      '<div class="rpsi-adv-row"><span class="rpsi-label">行宽 %</span>' +
       '<input type="number" data-k="textWidth" min="30" max="100" step="5" value="' + settings.textWidth + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">描边</div>' +
-      '<div class="rpsi-seg-adv" data-k="outline"><button data-v="off" class="' + (!settings.outline ? 'on' : '') + '">关</button>' +
-      '<button data-v="on" class="' + (settings.outline ? 'on' : '') + '">开</button></div>' +
+      '<div class="rpsi-group"><div class="rpsi-label">描边粗细</div>' +
+      '<div class="rpsi-seg-adv" data-k="outline"><button data-v="off" class="' + (!settings.outlineWidth ? 'on' : '') + '">无</button>' +
+      '<button data-v="1" class="' + (settings.outlineWidth == 1 ? 'on' : '') + '">细</button>' +
+      '<button data-v="2" class="' + (settings.outlineWidth == 2 ? 'on' : '') + '">中</button>' +
+      '<button data-v="4" class="' + (settings.outlineWidth == 4 ? 'on' : '') + '">粗</button></div>' +
       '<input type="color" data-k="outlineColor" value="' + settings.outlineColor + '" style="margin-top:6px" /></div>' +
       '<div class="rpsi-group"><div class="rpsi-label">字体</div>' +
       '<select data-k="fontFamily" class="rpsi-fontsel"></select>' +
@@ -1475,7 +1485,9 @@
     seg.addEventListener('click', function (ev) {
       var b = ev.target.closest('button');
       if (!b) return;
-      settings.outline = b.getAttribute('data-v') === 'on';
+      var v = b.getAttribute('data-v');
+      settings.outlineWidth = v === 'off' ? 0 : Number(v);
+      settings.outline = settings.outlineWidth > 0;
       seg.querySelectorAll('button').forEach(function (x) {
         x.classList.toggle('on', x === b);
       });
