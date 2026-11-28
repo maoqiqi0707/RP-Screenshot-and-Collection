@@ -37,7 +37,7 @@
   var DEFAULTS = {
     layout: 'portrait', // portrait = 默认竖版 | custom = 自定义
     customW: 1000,
-    customH: 800,
+    customH: 1400,
     columns: 1, // 1 | 2
     theme: 'day', // day | night | custom
     fontColor: '#2b2620',
@@ -195,7 +195,10 @@
       '#' + MODAL_ID + ' input[type=number]{width:88px;max-width:100%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.16);color:inherit;border-radius:16px;padding:4px 10px;font-size:12px;font-family:inherit;text-align:center;appearance:textfield;-moz-appearance:textfield}',
       '#' + MODAL_ID + ' input[type=number]::-webkit-outer-spin-button,' + '#' + MODAL_ID + ' input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}',
       // 详细设置里的数字与标签并排显示
-      '#' + MODAL_ID + ' .rpsi-adv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}',
+      '#' + MODAL_ID + ' .rpsi-slider-row{margin-bottom:11px}',
+      '#' + MODAL_ID + ' .rpsi-slider-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}',
+      '#' + MODAL_ID + ' .rpsi-slider-head .rpsi-label{margin-bottom:0}',
+      '#' + MODAL_ID + ' .rpsi-slider{width:100%;height:16px;background:transparent;accent-color:#c9a961;cursor:pointer;display:block}',      '#' + MODAL_ID + ' .rpsi-adv-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}',
       '#' + MODAL_ID + ' .rpsi-adv-row .rpsi-label{margin-bottom:0;flex:none}',
       '#' + MODAL_ID + ' input[type=color]{width:100%;height:30px;background:none;border:1px solid rgba(255,255,255,.12);border-radius:6px;cursor:pointer}',
       '#' + MODAL_ID + ' .rpsi-row2{display:flex;gap:8px}',
@@ -782,7 +785,11 @@
         '</svg>';
 
       // 插在那排图标的最右边，紧跟铅笔后面
-      iconRow.appendChild(cam);
+      try {
+        iconRow.appendChild(cam);
+      } catch (e) {
+        node.appendChild(cam);
+      }
     }
   }
 
@@ -840,6 +847,15 @@
       decorateMessages();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+
+    // 兜底：页面加载完后消息可能已经渲染好了，observer 不会再触发。
+    // 定时补一次相机，确保图标一定出现。
+    var tries = 0;
+    var timer = setInterval(function () {
+      decorateMessages();
+      tries += 1;
+      if (tries > 20) clearInterval(timer);
+    }, 1000);
   }
   function stopObserver() {
     if (observer) {
@@ -1426,26 +1442,31 @@
     renderTab('text');
   }
 
+  /**
+   * 生成一行「标签 + 滑块 + 数字」控件。
+   * 拖动滑块或直接改数字都会同步更新，两个控件始终一致。
+   */
+  function sliderRow(label, key, min, max, step) {
+    var val = settings[key];
+    return (
+      '<div class="rpsi-slider-row">' +
+      '<div class="rpsi-slider-head"><span class="rpsi-label">' + label + '</span>' +
+      '<input type="number" class="rpsi-slider-num" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" /></div>' +
+      '<input type="range" class="rpsi-slider" data-k="' + key + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" /></div>' +
+      '</div>'
+    );
+  }
+
   /** 文字详细设置页 */
   function renderTextTab(box) {
     box.innerHTML =
-      '<div class="rpsi-adv-row"><span class="rpsi-label">字号</span>' +
-      '<input type="number" data-k="fontSize" min="10" max="48" value="' + settings.fontSize + '" /></div>' +
-      '<div class="rpsi-adv-row"><span class="rpsi-label">行距</span>' +
-      '<input type="number" data-k="lineHeight" min="1" max="3" step="0.05" value="' + settings.lineHeight + '" /></div>' +
-      '<div class="rpsi-adv-row"><span class="rpsi-label">字距</span>' +
-      '<input type="number" data-k="letterSpacing" min="-2" max="12" step="0.5" value="' + settings.letterSpacing + '" /></div>' +
-      '<div class="rpsi-adv-row"><span class="rpsi-label">段间距</span>' +
-      '<input type="number" data-k="paragraphGap" min="0" max="2" step="0.1" value="' + settings.paragraphGap + '" /></div>' +
-      '<div class="rpsi-adv-row"><span class="rpsi-label">边距</span>' +
-      '<input type="number" data-k="padding" min="8" max="120" value="' + settings.padding + '" /></div>' +
-      '<div class="rpsi-adv-row"><span class="rpsi-label">行宽 %</span>' +
-      '<input type="number" data-k="textWidth" min="30" max="100" step="5" value="' + settings.textWidth + '" /></div>' +
-      '<div class="rpsi-group"><div class="rpsi-label">描边粗细</div>' +
-      '<div class="rpsi-seg-adv" data-k="outline"><button data-v="off" class="' + (!settings.outlineWidth ? 'on' : '') + '">无</button>' +
-      '<button data-v="1" class="' + (settings.outlineWidth == 1 ? 'on' : '') + '">细</button>' +
-      '<button data-v="2" class="' + (settings.outlineWidth == 2 ? 'on' : '') + '">中</button>' +
-      '<button data-v="4" class="' + (settings.outlineWidth == 4 ? 'on' : '') + '">粗</button></div>' +
+      sliderRow('字号', 'fontSize', 10, 48, 1) +
+      sliderRow('行距', 'lineHeight', 1, 3, 0.05) +
+      sliderRow('字距', 'letterSpacing', -2, 12, 0.5) +
+      sliderRow('段间距', 'paragraphGap', 0, 2, 0.1) +
+      sliderRow('边距', 'padding', 8, 120, 1) +
+      sliderRow('行宽 %', 'textWidth', 30, 100, 5) +
+      sliderRow('描边', 'outlineWidth', 0, 12, 0.5) +
       '<input type="color" data-k="outlineColor" value="' + settings.outlineColor + '" style="margin-top:6px" /></div>' +
       '<div class="rpsi-group"><div class="rpsi-label">字体</div>' +
       '<select data-k="fontFamily" class="rpsi-fontsel"></select>' +
@@ -1462,12 +1483,30 @@
       sel.appendChild(opt);
     });
 
-    // 数字输入
-    box.querySelectorAll('input[type=number][data-k]').forEach(function (inp) {
-      inp.addEventListener('change', function () {
-        var k = inp.getAttribute('data-k');
-        var v = Number(inp.value);
-        if (isFinite(v)) { settings[k] = v; saveSettings(); redraw(); }
+    // 滑块与数字双向同步
+    box.querySelectorAll('.rpsi-slider-row').forEach(function (row) {
+      var range = row.querySelector('.rpsi-slider');
+      var num = row.querySelector('.rpsi-slider-num');
+      if (!range || !num) return;
+      var k = range.getAttribute('data-k');
+
+      range.addEventListener('input', function () {
+        num.value = range.value;
+        settings[k] = Number(range.value);
+        saveSettings();
+        redraw();
+      });
+
+      num.addEventListener('change', function () {
+        var v = Number(num.value);
+        if (!isFinite(v)) return;
+        // 手动输入超出范围时夹回区间内
+        v = Math.max(Number(range.min), Math.min(Number(range.max), v));
+        num.value = v;
+        range.value = v;
+        settings[k] = v;
+        saveSettings();
+        redraw();
       });
     });
 
@@ -1478,21 +1517,6 @@
         saveSettings();
         redraw();
       });
-    });
-
-    // 描边开关
-    var seg = box.querySelector('.rpsi-seg-adv');
-    seg.addEventListener('click', function (ev) {
-      var b = ev.target.closest('button');
-      if (!b) return;
-      var v = b.getAttribute('data-v');
-      settings.outlineWidth = v === 'off' ? 0 : Number(v);
-      settings.outline = settings.outlineWidth > 0;
-      seg.querySelectorAll('button').forEach(function (x) {
-        x.classList.toggle('on', x === b);
-      });
-      saveSettings();
-      redraw();
     });
 
     // 字体切换
