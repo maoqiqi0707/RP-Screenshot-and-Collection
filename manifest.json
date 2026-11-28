@@ -3,7 +3,7 @@
   "loading_order": 110,
   "requires": [],
   "optional": [],
-  "js": "猫咪的故事书.js",
+  "js": "index.js",
   "author": "",
   "version": "1.6.0"
 }
