@@ -44,6 +44,9 @@
  * 14. 按作者要求，图片设置整体改回最初版本：删整体缩放与
  *     输出区，底色默认值、背景公式、图片设置页全部还原；
  *     选段提取、区间/整楼、卡名、悬浮球、手机适配保留。
+ * 15. 出图顺序改为按原文顺序：切段时给每段盖序号，选段/载入/
+ *     套用收藏后都按楼层+序号排，不再看点击先后。图片设置
+ *     加「整体缩放」滑块：拖它横纵一起变，横/纵滑块跟着同步。
  */
 (function () {
   'use strict';
@@ -139,7 +142,11 @@
 
   function loadPicked() {
     var arr = loadJSON(KEY_PICKED, []);
-    return Array.isArray(arr) ? arr : [];
+    if (!Array.isArray(arr)) return [];
+    arr.sort(function (a, b) {
+      return (a.id - b.id) || ((a.seq || 0) - (b.seq || 0));
+    });
+    return arr;
   }
   function savePicked() {
     saveJSON(KEY_PICKED, picked);
@@ -986,9 +993,20 @@
         container.appendChild(document.createElement('br'));
       }
     });
+    // 【改版】给每段盖上它在本楼里的序号，出图按原文顺序排
+    container.querySelectorAll('.rpsi-pickable').forEach(function (sp, i) {
+      sp.setAttribute('data-rpsi-seq', i);
+    });
   }
 
   /** 【改版】选中一段（已选则不变） */
+  /** 【改版】已选段排序：先按楼层，再按段在本楼里的序号（原文顺序） */
+  function sortPicked() {
+    picked.sort(function (a, b) {
+      return (a.id - b.id) || ((a.seq || 0) - (b.seq || 0));
+    });
+  }
+
   function pickSegment(el, id) {
     var text = (el.textContent || '').replace(/\r\n/g, '\n').trim();
     if (!text || el.classList.contains('rpsi-on')) return;
@@ -997,10 +1015,9 @@
       return it.id === id && it.text === text;
     });
     if (!dup) {
-      picked.push({ id: id, text: text });
-      picked.sort(function (a, b) {
-        return a.id - b.id;
-      });
+      var seq = Number(el.getAttribute('data-rpsi-seq'));
+      picked.push({ id: id, text: text, seq: isNaN(seq) ? 0 : seq });
+      sortPicked();
     }
   }
 
@@ -2389,6 +2406,11 @@
       sliderRow('上下位移', 'imageY', -100, 100, 1) +
       sliderRow('横向缩放 %', 'imageScaleX', 50, 200, 5) +
       sliderRow('纵向缩放 %', 'imageScaleY', 50, 200, 5) +
+      '<div class="rpsi-slider-row">' +
+      '<span class="rpsi-slider-label">整体缩放 %</span>' +
+      '<input type="range" class="rpsi-slider rpsi-scale-both" data-k="imageScaleX" min="50" max="200" step="5" value="' + (settings.imageScaleX || 100) + '" />' +
+      '<input type="number" class="rpsi-slider-num rpsi-scale-both-num" data-k="imageScaleX" min="50" max="200" step="5" value="' + (settings.imageScaleX || 100) + '" />' +
+      '</div>' +
       '<div class="rpsi-section-title">边框</div>' +
       sliderRow('横向粗细', 'imageBorderH', 0, 10, 1) +
       sliderRow('纵向粗细', 'imageBorderV', 0, 10, 1) +
@@ -2434,6 +2456,40 @@
       });
     }
 
+
+    // 【改版】整体缩放：横纵一起调，并同步横/纵两条滑块的位置
+    var bothR = box.querySelector('.rpsi-scale-both');
+    var bothN = box.querySelector('.rpsi-scale-both-num');
+    if (bothR && bothN) {
+      var applyBoth = function (v) {
+        settings.imageScaleX = v;
+        settings.imageScaleY = v;
+        saveSettings();
+        box.querySelectorAll('.rpsi-slider-row').forEach(function (row) {
+          var r = row.querySelector('.rpsi-slider');
+          var n = row.querySelector('.rpsi-slider-num');
+          if (!r || !n) return;
+          var kk = r.getAttribute('data-k');
+          if (kk === 'imageScaleX' || kk === 'imageScaleY') {
+            r.value = v;
+            n.value = v;
+          }
+        });
+        redraw();
+      };
+      bothR.addEventListener('input', function () {
+        bothN.value = bothR.value;
+        applyBoth(Number(bothR.value));
+      });
+      bothN.addEventListener('change', function () {
+        var v = Number(bothN.value);
+        if (!isFinite(v)) return;
+        v = Math.max(50, Math.min(200, v));
+        bothN.value = v;
+        bothR.value = v;
+        applyBoth(v);
+      });
+    }
 
     box.querySelector('.rpsi-img-reset').addEventListener('click', function () {
       settings.imageBrightness = 100;
@@ -2642,7 +2698,7 @@
         title: title,
         time: new Date().toLocaleString(),
         items: picked.map(function (it) {
-          return { id: it.id, text: it.text };
+          return { id: it.id, text: it.text, seq: it.seq || 0 };
         }),
       });
       saveFavorites();
@@ -2849,11 +2905,12 @@
   /** 把收藏内容送进截图区；已有内容时先征询是否替换 */
   function gotoShare(fav) {
     var incoming = fav.items.map(function (it) {
-      return { id: it.id, text: it.text };
+      return { id: it.id, text: it.text, seq: it.seq || 0 };
     });
 
     function apply() {
       picked = incoming;
+      sortPicked();
       savePicked();
       updateBadge();
       switchTab('share');
