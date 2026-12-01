@@ -11,6 +11,39 @@
  *
  * 版式支持宽版、竖版、自定义宽高；支持一列、两列；详细设置可调行距、字距、字号、字体。
  * 图片是 canvas 重新排版绘制，不是屏幕截图。
+ *
+ * 【2026-12-01 改版】只改选段这一块，其他功能一字未动：
+ * 1. 进选段只拆点相机的那一条消息，不再一次性拆全聊天，解决卡死；
+ *    选段中点到别的消息，先拆那一条，再点句子即可选。
+ * 2. 拆段前先提取“渲染后能读到的文字”：读 iframe 里渲染好的正文、
+ *    剔除 script/style、把 HTML 代码块换成它渲染出的文字，
+ *    解决选段满屏代码、收藏存代码的问题。
+ * 3. 面板里的「开始选段」不再走 closeModal()（它会无条件取消选段
+ *    状态），改为只藏面板；已在选段中不重进，否则预展开最后一条消息。
+ * 4. 取字改为只取“看得见”的：藏起来的页签、折叠层、隐藏块里的
+ *    内部文字不再混进选段（想选先切到那页 / 先展开）。
+ * 5. <details> 折叠栏（思维链“思考了一会”那类）未展开时整块跳过
+ *    ——它的藏法不走 display:none，计算样式查不出来，要单独拦。
+ * 6. 新增：选段条加「区间」（点两段选中间）和「整楼」（整楼全选/
+ *    再点整楼取消）；悬浮球半透明、可拖动并记住位置；手机适配；
+ *    截图设置里可开「左上角加卡名」小字，不占正文版面。
+ * 7. 卡名改为顶部预留标题带（正文下移，不再贴着第一行）；面板加
+ *    「整体缩放」100/75/50/25%，长图调小出图更快、调设置不卡。
+ * 8. 整体缩放挪进图片设置的「输出」区（滑块 25–100%），主面板
+ *    不再加组；右侧设置列限高可滚；图片设置加「画布跟随图片
+ *    尺寸」：按图片原尺寸出图、不放大图片，文字超长时下方补底色。
+ * 9. 「画布跟随图片尺寸」改为默认开（老保存值仍可关）。
+ * 10. 跟随模式强制 100% 原尺寸出图（整体缩放不再插手），图片
+ *     尺寸改取 naturalWidth/naturalHeight。
+ * 11. 跟随模式高度改为跟文字走：文字少时画布到文字结束为止、
+ *     图片截短不留白；文字多于图片时才向下延长、图下补底色。
+ * 12. 按作者定稿撤掉「画布跟随图片尺寸」：画布尺寸回归版式
+ *     设置；整体缩放就是图片设置「输出」区的滑块，不再被
+ *     强制为 1；默认底色改灰白 #e9e9e9（玩家可自调）。
+ * 13. 背景绘制恢复原版：图片默认铺满整个画布（cover）。
+ * 14. 按作者要求，图片设置整体改回最初版本：删整体缩放与
+ *     输出区，底色默认值、背景公式、图片设置页全部还原；
+ *     选段提取、区间/整楼、卡名、悬浮球、手机适配保留。
  */
 (function () {
   'use strict';
@@ -21,6 +54,7 @@
   var KEY_SETTINGS = 'rp_share_image_settings';
   var KEY_PICKED = 'rp_share_image_picked';
   var KEY_FAVS = 'rp_share_image_favorites';
+  var KEY_FABPOS = 'rp_share_image_fabpos';
 
   /* ============================================================ 设置 */
 
@@ -44,6 +78,7 @@
     customBgColor: '#2b2f36',
     fontFamily: 'sys',
     nameMode: 'keep', // keep | replace | mosaic
+    showCardName: 'no', // yes = 分享图左上角加一行卡名小字
     replaceText: '●●●',
     maskNames: '',
     padding: 28,
@@ -136,7 +171,8 @@
     var css = [
       // 悬浮球
       '#' + ROOT_ID + '{position:fixed;z-index:2147483000;right:18px;bottom:110px;font-family:inherit;font-size:13px;color:#e4e4e7;user-select:none;touch-action:none}',
-      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(13,12,8,.97);border:1px solid rgba(201,169,97,.35);box-shadow:0 4px 16px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}',
+      '#' + ROOT_ID + ' .rpsi-fab{position:relative;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(13,12,8,.97);border:1px solid rgba(201,169,97,.35);box-shadow:0 4px 16px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent;opacity:.5;transition:opacity .25s}',
+      '#' + ROOT_ID + ':hover .rpsi-fab,#' + ROOT_ID + ' .rpsi-fab:active{opacity:1}',
       '#' + ROOT_ID + ' .rpsi-fab svg{width:21px;height:21px;color:#c9c9d1}',
       '#' + ROOT_ID + ' .rpsi-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:9px;background:#c9a961;color:#1a1509;font-size:11px;font-weight:700;padding:0 5px;display:none}',
       '#' + ROOT_ID + ' .rpsi-badge.on{display:block}',
@@ -161,6 +197,11 @@
       '#' + BAR_ID + ' .rpsi-bar-ok{background:rgba(201,169,97,.25);color:#e0cfa8}',
       '#' + BAR_ID + ' .rpsi-bar-no{background:rgba(194,80,80,.22);color:#e8a0a0}',
       '#' + BAR_ID + ' .rpsi-bar-text{opacity:.75;font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#' + BAR_ID + ' .rpsi-bar-btn{height:32px;padding:0 12px;border-radius:16px;border:1px solid rgba(201,169,97,.35);background:rgba(255,255,255,.06);color:#e4e4e7;cursor:pointer;font-size:12px;font-family:inherit}',
+      '#' + BAR_ID + ' .rpsi-bar-btn.on{background:rgba(201,169,97,.32);color:#f2e6c4;border-color:rgba(201,169,97,.75)}',
+      '.rpsi-pickable.rpsi-anchor{box-shadow:0 0 0 2px #c9a961!important;background:rgba(201,169,97,.3)!important}',
+      '.rpsi-pickable{touch-action:manipulation}',
+      '#' + BAR_ID + ' button{touch-action:manipulation}',
 
       // 弹窗
       '#' + MODAL_ID + '{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}',
@@ -173,7 +214,7 @@
       '#' + MODAL_ID + ' .rpsi-x{background:none;border:none;color:inherit;font-size:20px;cursor:pointer;opacity:.7;line-height:1}',
       '#' + MODAL_ID + ' .rpsi-body{display:flex;flex-direction:column;gap:16px;padding:16px}',
       '#' + MODAL_ID + ' .rpsi-top{display:flex;gap:16px;align-items:flex-start}.rpsi-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}',
-      '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none}',
+      '#' + MODAL_ID + ' .rpsi-right{width:270px;flex:none;max-height:76vh;overflow-y:auto;padding-right:2px}',
       '#' + MODAL_ID + ' .rpsi-preview-wrap{border-radius:10px;overflow:auto;min-height:420px;max-height:72vh;border:1px solid rgba(255,255,255,.12);background:#111;min-height:140px}',
       '#' + MODAL_ID + ' .rpsi-section-title{font-size:11px;opacity:.45;margin:6px 0 6px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,.08)}',
       '#' + MODAL_ID + ' .rpsi-btn-row{display:flex;gap:8px}',
@@ -318,6 +359,23 @@
       '#rp-share-detail .rpsi-det-foot{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid rgba(201,169,97,.2);font-size:11px;opacity:.7}',
       '#rp-share-detail .rpsi-btn{padding:5px 14px;border-radius:7px;font-size:12px;font-family:inherit;cursor:pointer;border:1px solid rgba(201,169,97,.5);background:rgba(201,169,97,.2);color:#e0cfa8}',      '@media (max-width:760px){#' + MODAL_ID + ' .rpsi-body{flex-direction:column}#' + MODAL_ID + ' .rpsi-right{width:auto}}',
       '@media (max-width:640px){#' + ROOT_ID + '{right:10px;bottom:auto;top:35vh}}',
+      // 【改版】手机适配：面板单列、按钮加大、选段条放得下、设置窗不溢出
+      '@media (max-width:700px){' +
+      '#' + MODAL_ID + ' .rpsi-box{width:97vw;max-height:94vh;overflow-y:auto}' +
+      '#' + MODAL_ID + ' .rpsi-top{flex-direction:column}' +
+      '#' + MODAL_ID + ' .rpsi-right{width:100%}' +
+      '#' + MODAL_ID + ' .rpsi-body{padding:12px;gap:12px}' +
+      '#' + MODAL_ID + ' .rpsi-preview-wrap{min-height:180px;max-height:48vh}' +
+      '#' + MODAL_ID + ' .rpsi-actions .rpsi-btn{flex:1;padding:10px 4px}' +
+      '#' + MODAL_ID + ' .rpsi-adv-cols{grid-template-columns:1fr}' +
+      '#' + MODAL_ID + ' .rpsi-adv-col:nth-child(2){border-left:none;padding-left:0}' +
+      '.rpsi-win{width:94vw;max-height:84vh}' +
+      '#rp-share-adv{width:min(300px,94vw);right:3vw}' +
+      '#' + BAR_ID + '{max-width:96vw;flex-wrap:wrap;justify-content:center}' +
+      '#' + BAR_ID + ' .rpsi-bar-text{max-width:56vw}' +
+      '#' + BAR_ID + ' .rpsi-bar-ok,#' + BAR_ID + ' .rpsi-bar-no{width:38px;height:38px}' +
+      'body.rpsi-selecting .rpsi-pickable{padding:3px 1px}' +
+      '}',
     ].join('\n');
 
     var el = document.createElement('style');
@@ -443,7 +501,11 @@
       if (hSum > maxColH) maxColH = hSum;
     }
 
-    var contentH = maxColH + pad * 2;
+    // 【改版】开卡名时在顶部留一条标题带，正文整体下移，不再贴着第一行
+    var titleName = settings.showCardName === 'yes' ? cardNameForImage() : '';
+    var titleH = titleName ? Math.round(fontSize * 0.62) + 18 : 0;
+
+    var contentH = maxColH + pad * 2 + titleH;
     var minH = settings.layout === 'custom' ? size.h : 560;
     var h = Math.max(minH, contentH);
     canvas.height = h;
@@ -506,6 +568,18 @@
       ctx.fillRect(0, 0, canvas.width, h);
     }
 
+    // 【改版】左上角卡名小字（设置里开）：画在顶部预留的标题带里
+    if (titleName) {
+      ctx.save();
+      var titleSize = Math.max(11, Math.round(fontSize * 0.62));
+      ctx.font = titleSize + 'px ' + currentFontCss();
+      ctx.fillStyle = settings.fontColor;
+      ctx.globalAlpha = 0.72;
+      ctx.textBaseline = 'top';
+      ctx.fillText(titleName, pad, pad + Math.round((titleH - titleSize) / 2));
+      ctx.restore();
+    }
+
     // 文字
     ctx.font = font;
     ctx.fillStyle = settings.fontColor;
@@ -513,7 +587,7 @@
 
     for (var col = 0; col < rendered.length; col++) {
       var x = pad + col * (colWidth + colGap);
-      var y = pad;
+      var y = pad + titleH;
       var linesOfCol = rendered[col];
       for (var k = 0; k < linesOfCol.length; k++) {
         var item = linesOfCol[k];
@@ -665,6 +739,10 @@
 
   var selectMode = false;
   var pendingSelection = null;
+  // 【改版】区间选 / 整楼的状态
+  var rangeMode = false;
+  var rangeAnchor = null;
+  var lastMesNode = null;
 
   function buildSelectBar() {
     if (document.getElementById(BAR_ID)) return;
@@ -672,6 +750,8 @@
     bar.id = BAR_ID;
     bar.innerHTML =
       '<span class="rpsi-bar-text">点一下要选的段落</span>' +
+      '<button class="rpsi-bar-btn rpsi-bar-range" type="button" title="点两段，把中间一整段选上">区间</button>' +
+      '<button class="rpsi-bar-btn rpsi-bar-all" type="button" title="把最近点过的这一楼全选上，再点一次整楼取消">整楼</button>' +
       '<button class="rpsi-bar-ok" type="button" title="完成">✔</button>' +
       '<button class="rpsi-bar-no" type="button" title="退出选段">✕</button>';
     document.body.appendChild(bar);
@@ -686,6 +766,17 @@
       ev.stopPropagation();
       cancelSelection();
     });
+    bar.querySelector('.rpsi-bar-range').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      setRangeMode(!rangeMode);
+      if (!rangeMode) setBarText('已退出区间模式，共 ' + picked.length + ' 段');
+    });
+    bar.querySelector('.rpsi-bar-all').addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleWholeMessage();
+    });
   }
 
   /** 进入选段模式时给正文加提示状态 */
@@ -699,7 +790,7 @@
     restoreParagraphs();
   }
 
-  function enterSelectMode() {
+  function enterSelectMode(startMesNode) {
     // 已有选段时，重新开始会替换掉之前选的，先提醒一句
     if (picked.length > 0) {
       if (typeof toastr !== 'undefined') {
@@ -714,11 +805,14 @@
     selectMode = true;
     pendingSelection = null;
     enterSelectHighlight();
-    // 进入时先按句拆开，保证能一句一句点
-    markParagraphs();
+    resetRangeUi();
+    // 【改版】只拆点相机的这一条，不再一次性拆全聊天（原版会卡死）
+    if (startMesNode) markOneMessage(startMesNode);
     var bar = document.getElementById(BAR_ID);
     if (bar) {
-      bar.querySelector('.rpsi-bar-text').textContent = '点一下要选的句子';
+      bar.querySelector('.rpsi-bar-text').textContent = startMesNode
+        ? '点一下要选的句子'
+        : '先点一下要选的那条消息，把它展开';
       bar.classList.add('on');
       bar.style.left = '50%';
       bar.style.transform = 'translateX(-50%)';
@@ -739,15 +833,32 @@
    * 分号继续拆句，保证点到的是一句或者一小段，而不是整条消息。
    * 拆之前记下原始 HTML，退出选段时还原，避免破坏正文格式。
    */
-  function markParagraphs() {
-    var texts = document.querySelectorAll('.mes[mesid] .mes_text');
-    for (var i = 0; i < texts.length; i++) {
-      var box = texts[i];
-      if (box.getAttribute('data-rpsi-marked') === '1') continue;
-      box.setAttribute('data-rpsi-marked', '1');
-      box.setAttribute('data-rpsi-origin', box.innerHTML);
-      splitIntoSegments(box);
+  /** 【改版】只拆指定的一条消息：存档原 HTML 后拆成可点小段 */
+  function markOneMessage(mesNode) {
+    if (!mesNode) return;
+    lastMesNode = mesNode;
+    var box = mesNode.querySelector('.mes_text');
+    if (!box) return;
+    if (box.getAttribute('data-rpsi-marked') === '1') return;
+    box.setAttribute('data-rpsi-marked', '1');
+    box.setAttribute('data-rpsi-origin', box.innerHTML);
+    splitIntoSegments(box);
+  }
+
+  /** 【改版】选段模式下点到还没拆的消息时，先拆那一条；已拆则返回 false */
+  function ensureMarkedFromTarget(target) {
+    if (!target || !target.closest) return false;
+    var mesNode = target.closest('.mes[mesid]');
+    if (!mesNode) return false;
+    var box = mesNode.querySelector('.mes_text');
+    if (!box) return false;
+    if (box.getAttribute('data-rpsi-marked') === '1') return false;
+    markOneMessage(mesNode);
+    var bar = document.getElementById(BAR_ID);
+    if (bar) {
+      bar.querySelector('.rpsi-bar-text').textContent = '这条已展开，点一下要选的句子';
     }
+    return true;
   }
 
   /** 退出选段模式：还原所有消息正文的原始 HTML */
@@ -763,13 +874,99 @@
   }
 
   /**
+   * 【改版】提取一条消息里“眼睛能看到的文字”。
+   *
+   * 第一版改法用 textContent 取字，结果把藏起来的内容也全抓了
+   * 出来：模块的其他页签、折叠层、隐藏块里的内部文字（后台日志、
+   * 状态数据之类）全混进选段，看着还是像爆代码。
+   * 这里改成遍历活 DOM，只收真正显示出来的文字：
+   * 1. display:none / visibility:hidden / hidden 的整块跳过；
+   * 2. iframe（酒馆把 html 模块渲染成的小页面）进它文档里同样
+   *    按可见性取字；
+   * 3. script/style 本来就不取；
+   * 4. 没渲染的代码块若是 HTML 源码，解析后按内联样式取可见字；
+   * 5. 换行和块级元素补换行，保证按行拆的效果和原来一致。
+   * 代价：模块里没切到的页签、没展开的折叠层，文字不会被抓到，
+   * 想选哪页先切到哪页、想选折叠里的先展开，再进选段。
+   */
+  function extractReadableText(container) {
+    var out = [];
+    walkVisible(container, out);
+    return out.join('');
+  }
+
+  function walkVisible(node, out) {
+    var kids = node.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var child = kids[i];
+      if (child.nodeType === 3) {
+        out.push(child.nodeValue);
+        continue;
+      }
+      if (child.nodeType !== 1) continue;
+      var tag = child.tagName.toLowerCase();
+      if (tag === 'script' || tag === 'style' || tag === 'noscript' || tag === 'template') continue;
+      if (tag === 'br') {
+        out.push('\n');
+        continue;
+      }
+      if (tag === 'iframe') {
+        try {
+          var idoc = child.contentDocument;
+          if (idoc && idoc.body) walkVisible(idoc.body, out);
+        } catch (e) { /* 跨源读不到就跳过这个框 */ }
+        out.push('\n');
+        continue;
+      }
+      // 藏起来的整块跳过：hidden 属性、内联 display:none
+      if (child.hidden) continue;
+      var styleAttr = child.getAttribute ? child.getAttribute('style') || '' : '';
+      if (/display\s*:\s*none/i.test(styleAttr) || /visibility\s*:\s*hidden/i.test(styleAttr)) continue;
+      // 活 DOM 再查一遍计算样式（样式表里藏的靠这步拦）
+      var doc = child.ownerDocument;
+      var win = (doc && doc.defaultView) || window;
+      var cs = null;
+      try { cs = win.getComputedStyle(child); } catch (e) { cs = null; }
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse')) continue;
+      // <details> 折叠栏（思维链那种“思考了一会”）没展开时整块跳过：
+      // 它的内容在浏览器里是靠折叠机制藏的，计算样式查不出来，必须单独拦
+      if (tag === 'details' && !child.open) {
+        out.push('\n');
+        continue;
+      }
+      // 没渲染的 HTML 代码块：解析后取它渲染出的可见字
+      if ((tag === 'pre' || tag === 'code') && looksLikeHtml(child.textContent || '')) {
+        try {
+          var parsed = new DOMParser().parseFromString(child.textContent || '', 'text/html');
+          if (parsed && parsed.body) walkVisible(parsed.body, out);
+        } catch (e) { /* 解析失败就当普通代码块处理 */ }
+        out.push('\n');
+        continue;
+      }
+      walkVisible(child, out);
+      if (isBlockTag(tag)) out.push('\n');
+    }
+  }
+
+  function isBlockTag(tag) {
+    return /^(p|div|li|tr|h1|h2|h3|h4|h5|h6|section|article|blockquote|pre|table|ul|ol|summary)$/.test(tag);
+  }
+
+  function looksLikeHtml(txt) {
+    if (!txt) return false;
+    var t = txt.replace(/^\s+/, '');
+    if (t.charAt(0) !== '<') return false;
+    return /<(html|head|body|div|p|span|table|ul|ol|li|section|article|br|img|a|button|input|h[1-6])[\s>\/]/i.test(t) || /^<!DOCTYPE/i.test(t);
+  }
+
+  /**
    * 把正文按行拆成可单独点的小块。
    *
    * 只用换行符切，不按标点也不按自然段，
    * 每个小块用行内元素显示，一行放得下两个就会自动并排。
    */
   function splitIntoSegments(container) {
-    var raw = container.textContent || '';
+    var raw = extractReadableText(container);
     if (!raw.trim()) return;
 
     // 只按换行切，保留每一行
@@ -791,12 +988,116 @@
     });
   }
 
+  /** 【改版】选中一段（已选则不变） */
+  function pickSegment(el, id) {
+    var text = (el.textContent || '').replace(/\r\n/g, '\n').trim();
+    if (!text || el.classList.contains('rpsi-on')) return;
+    el.classList.add('rpsi-on', 'rpsi-in-basket');
+    var dup = picked.some(function (it) {
+      return it.id === id && it.text === text;
+    });
+    if (!dup) {
+      picked.push({ id: id, text: text });
+      picked.sort(function (a, b) {
+        return a.id - b.id;
+      });
+    }
+  }
+
+  /** 【改版】取消一段 */
+  function unpickSegment(el, id) {
+    var text = (el.textContent || '').replace(/\r\n/g, '\n').trim();
+    el.classList.remove('rpsi-on', 'rpsi-in-basket');
+    picked = picked.filter(function (it) {
+      return !(it.id === id && it.text === text);
+    });
+  }
+
+  function setBarText(t) {
+    var bar = document.getElementById(BAR_ID);
+    if (bar) bar.querySelector('.rpsi-bar-text').textContent = t;
+  }
+
+  function clearAnchor() {
+    if (rangeAnchor && rangeAnchor.el) rangeAnchor.el.classList.remove('rpsi-anchor');
+    rangeAnchor = null;
+  }
+
+  function setRangeMode(on) {
+    rangeMode = on;
+    if (!on) clearAnchor();
+    var bar = document.getElementById(BAR_ID);
+    if (bar) {
+      var btn = bar.querySelector('.rpsi-bar-range');
+      if (btn) btn.classList.toggle('on', !!on);
+    }
+    if (on) setBarText('点区间的第一段');
+  }
+
+  function resetRangeUi() {
+    if (rangeMode) setRangeMode(false);
+    clearAnchor();
+  }
+
+  /** 【改版】区间选：第一次点定起点，第二次点把中间全选上（限同一楼内） */
+  function handleRangeClick(el, mesNode, id) {
+    var segs = Array.prototype.slice.call(mesNode.querySelectorAll('.rpsi-pickable'));
+    var idx = segs.indexOf(el);
+    if (idx < 0) return;
+    if (!rangeAnchor || rangeAnchor.mesNode !== mesNode) {
+      clearAnchor();
+      rangeAnchor = { mesNode: mesNode, idx: idx, el: el };
+      el.classList.add('rpsi-anchor');
+      setBarText('已定起点，再点区间的最后一段');
+      return;
+    }
+    var a = Math.min(rangeAnchor.idx, idx);
+    var b = Math.max(rangeAnchor.idx, idx);
+    for (var i = a; i <= b; i++) pickSegment(segs[i], id);
+    setRangeMode(false);
+    setBarText('区间选好了，共 ' + picked.length + ' 段');
+  }
+
+  /** 【改版】整楼：把最近点过的这一楼全选上；已全选则整楼取消 */
+  function toggleWholeMessage() {
+    if (!lastMesNode || !lastMesNode.isConnected) {
+      setBarText('先点一下那一楼的正文');
+      return;
+    }
+    markOneMessage(lastMesNode);
+    var id = Number(lastMesNode.getAttribute('mesid'));
+    var segs = lastMesNode.querySelectorAll('.rpsi-pickable');
+    if (!segs.length) {
+      setBarText('这一楼没有能选的文字');
+      return;
+    }
+    var allOn = true;
+    segs.forEach(function (el) {
+      if (!el.classList.contains('rpsi-on')) allOn = false;
+    });
+    segs.forEach(function (el) {
+      if (allOn) unpickSegment(el, id);
+      else pickSegment(el, id);
+    });
+    savePicked();
+    updateBadge();
+    refreshModalIfOpen();
+    setBarText(allOn ? '这一楼已取消，共 ' + picked.length + ' 段' : '这一楼全选上了，共 ' + picked.length + ' 段');
+  }
+
   /**
    * 点击某一段：切换选中状态。
    * 选中时立即加入分享篮，取消时从分享篮移除。
    */
   function onParagraphClick(ev) {
     if (!selectMode) return;
+
+    // 【改版】点到还没拆的消息：先拆这一条，这次点击不直接选中
+    if (ensureMarkedFromTarget(ev.target)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      return;
+    }
 
     // 点到的可能是文本节点，没有 closest，先归一化到元素
     var hit = ev.target;
@@ -827,38 +1128,26 @@
     var text = (el.textContent || '').replace(/\r\n/g, '\n').trim();
     if (!text) return;
 
-    var on = el.classList.contains('rpsi-on');
+    lastMesNode = mesNode;
 
-    if (on) {
-      // 取消这一段
-      el.classList.remove('rpsi-on', 'rpsi-in-basket');
-      picked = picked.filter(function (it) {
-        return !(it.id === id && it.text === text);
-      });
-    } else {
-      // 选中这一段
-      el.classList.add('rpsi-on', 'rpsi-in-basket');
-      var dup = picked.some(function (it) {
-        return it.id === id && it.text === text;
-      });
-      if (!dup) {
-        picked.push({ id: id, text: text });
-        picked.sort(function (a, b) {
-          return a.id - b.id;
-        });
-      }
+    // 【改版】区间模式：这次点击交给区间逻辑
+    if (rangeMode) {
+      handleRangeClick(el, mesNode, id);
+      savePicked();
+      updateBadge();
+      refreshModalIfOpen();
+      return;
     }
+
+    var on = el.classList.contains('rpsi-on');
+    if (on) unpickSegment(el, id);
+    else pickSegment(el, id);
 
     savePicked();
     updateBadge();
     refreshModalIfOpen();
 
-    var bar = document.getElementById(BAR_ID);
-    if (bar) {
-      bar.querySelector('.rpsi-bar-text').textContent = on
-        ? '已取消，共 ' + picked.length + ' 段'
-        : '已选中，共 ' + picked.length + ' 段';
-    }
+    setBarText(on ? '已取消，共 ' + picked.length + ' 段' : '已选中，共 ' + picked.length + ' 段');
   }
 
   /**
@@ -872,6 +1161,7 @@
 
     // 先退出选段模式，清掉绿底大括号
     selectMode = false;
+    resetRangeUi();
     exitSelectHighlight();
     var bar = document.getElementById(BAR_ID);
     if (bar) bar.classList.remove('on');
@@ -890,6 +1180,7 @@
   function cancelSelection() {
     pendingSelection = null;
     selectMode = false;
+    resetRangeUi();
     exitSelectHighlight();
     var bar = document.getElementById(BAR_ID);
     if (bar) bar.classList.remove('on');
@@ -978,7 +1269,8 @@
     if (cam) {
       ev.preventDefault();
       ev.stopPropagation();
-      enterSelectMode();
+      // 【改版】把点相机的这条消息传进去，只拆这一条
+      enterSelectMode(cam.closest('.mes[mesid]'));
       return;
     }
 
@@ -1032,9 +1324,53 @@
 
     document.body.appendChild(root);
     badgeEl = root.querySelector('.rpsi-badge');
-    root.querySelector('.rpsi-fab').addEventListener('click', function () {
+    var fab = root.querySelector('.rpsi-fab');
+
+    // 【改版】恢复上次拖到的位置
+    var savedPos = loadJSON(KEY_FABPOS, null);
+    if (savedPos && typeof savedPos.x === 'number' && typeof savedPos.y === 'number') {
+      root.style.left = savedPos.x + 'px';
+      root.style.top = savedPos.y + 'px';
+      root.style.right = 'auto';
+      root.style.bottom = 'auto';
+    }
+
+    fab.addEventListener('click', function () {
+      if (fab._rpsiDragged) return; // 刚拖完的那一下不算点击
       openModal('share');
     });
+
+    // 【改版】按住拖动：拖到哪停哪，松手存位置；位移太小仍算点击
+    var dragInfo = null;
+    fab.addEventListener('pointerdown', function (e) {
+      var r = root.getBoundingClientRect();
+      dragInfo = { dx: e.clientX - r.left, dy: e.clientY - r.top, sx: e.clientX, sy: e.clientY, moved: false };
+      try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    fab.addEventListener('pointermove', function (e) {
+      if (!dragInfo) return;
+      if (Math.abs(e.clientX - dragInfo.sx) + Math.abs(e.clientY - dragInfo.sy) > 6) dragInfo.moved = true;
+      if (!dragInfo.moved) return;
+      var x = Math.max(0, Math.min(e.clientX - dragInfo.dx, window.innerWidth - 52));
+      var y = Math.max(0, Math.min(e.clientY - dragInfo.dy, window.innerHeight - 52));
+      root.style.left = x + 'px';
+      root.style.top = y + 'px';
+      root.style.right = 'auto';
+      root.style.bottom = 'auto';
+    });
+    function endDrag() {
+      if (!dragInfo) return;
+      var wasMoved = dragInfo.moved;
+      dragInfo = null;
+      if (wasMoved) {
+        var r = root.getBoundingClientRect();
+        saveJSON(KEY_FABPOS, { x: Math.round(r.left), y: Math.round(r.top) });
+        fab._rpsiDragged = true;
+        setTimeout(function () { fab._rpsiDragged = false; }, 80);
+      }
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
 
     updateBadge();
   }
@@ -1106,6 +1442,13 @@
 
       '<div class="rpsi-group"><div class="rpsi-label">文字颜色</div>' +
       '<input type="color" class="rpsi-color" /></div>' +
+
+      '<div class="rpsi-group"><div class="rpsi-label">左上角加卡名</div>' +
+      '<div class="rpsi-seg" data-key="showCardName">' +
+      '<button type="button" data-val="yes">加</button>' +
+      '<button type="button" data-val="no">不加</button>' +
+      '</div>' +
+      '<div class="rpsi-hint">加的话在图左上方单独留一行写卡名，正文往下挪一点</div></div>' +
 
       '<div class="rpsi-group"><div class="rpsi-label">屏蔽哪些名字</div>' +
       '<div class="rpsi-names-list"></div>' +
@@ -1197,9 +1540,21 @@
     el.querySelector('.rpsi-fav-add').addEventListener('click', addFavorite);
 
     // 面板里的备用入口：关掉面板直接进入选段模式
+    // 【改版】原版走 closeModal()，而它会无条件 cancelSelection()：
+    // 选到一半开面板再点这里，已拆开的段落会被还原、选段状态被冲掉。
+    // 改成只藏面板不动选段状态；已在选段中就什么都不重进；
+    // 否则进选段并预先展开最后一条消息，点了立刻有反应。
     el.querySelector('.rpsi-start-select').addEventListener('click', function () {
-      closeModal();
-      setTimeout(enterSelectMode, 120);
+      if (modalEl) {
+        modalEl.hidden = true;
+        modalEl.style.display = 'none';
+      }
+      closeAllToolWindows();
+      setTimeout(function () {
+        if (selectMode) return;
+        var all = document.querySelectorAll('.mes[mesid]');
+        enterSelectMode(all.length ? all[all.length - 1] : null);
+      }, 120);
     });
 
     // 右侧栏的 T / 图片 图标：点开各自的设置浮窗，可同时打开
@@ -2079,6 +2434,7 @@
       });
     }
 
+
     box.querySelector('.rpsi-img-reset').addEventListener('click', function () {
       settings.imageBrightness = 100;
       settings.imageBlur = 0;
@@ -2200,6 +2556,19 @@
       saveFavorites();
       renderFavorites();
     });
+  }
+
+  /** 【改版】取当前角色名给分享图用，取不到返回空串（不画） */
+  function cardNameForImage() {
+    try {
+      var ctx = SillyTavern.getContext();
+      if (ctx.name2 && String(ctx.name2).trim()) return String(ctx.name2).trim();
+      if (ctx.characters && ctx.characters[ctx.characterId]) {
+        var nm = ctx.characters[ctx.characterId].name;
+        if (nm) return String(nm).trim();
+      }
+    } catch (e) { /* 取不到就不画 */ }
+    return '';
   }
 
   /** 取当前角色名，用作默认文件夹 */
