@@ -47,6 +47,10 @@
  * 15. 出图顺序改为按原文顺序：切段时给每段盖序号，选段/载入/
  *     套用收藏后都按楼层+序号排，不再看点击先后。图片设置
  *     加「整体缩放」滑块：拖它横纵一起变，横/纵滑块跟着同步。
+ * 16. 修复收藏页签永远打不开：弹窗 HTML 里分享页少了个关尾
+ *     </div>，收藏页被套进分享页里、一切过去就被一起隐藏。
+ *     （原版即如此，非后续补丁引入）补上关尾，真浏览器实测
+ *     收藏卡片可正常显示、分享页不受影响。
  */
 (function () {
   'use strict';
@@ -154,7 +158,23 @@
 
   function loadFavorites() {
     var arr = loadJSON(KEY_FAVS, []);
-    return Array.isArray(arr) ? arr : [];
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(function (f) {
+        return f && typeof f === 'object';
+      })
+      .map(function (f) {
+        var items = f.items;
+        if (!Array.isArray(items)) {
+          items = typeof f.text === 'string' ? [{ id: 0, text: f.text }] : [];
+        }
+        items = items.map(function (it) {
+          if (typeof it === 'string') return { id: 0, text: it };
+          if (!it || typeof it !== 'object') return { id: 0, text: '' };
+          return it;
+        });
+        return Object.assign({}, f, { items: items });
+      });
   }
   function saveFavorites() {
     saveJSON(KEY_FAVS, favorites);
@@ -1497,6 +1517,7 @@
       '<button class="rpsi-btn primary rpsi-save" type="button">保存图片</button>' +
       '</div>' +
       '</div>' +
+      '</div>' +
 
       // 收藏页
       '<div class="rpsi-pane rpsi-hidden" data-pane="fav">' +
@@ -2784,9 +2805,9 @@
       card.className = 'rpsi-fav';
       if (favChecked[fav.id]) card.classList.add('checked');
 
-      var fullText = fav.items
+      var fullText = (Array.isArray(fav.items) ? fav.items : [])
         .map(function (it) {
-          return it.text;
+          return (it && it.text) || '';
         })
         .join('\n\n');
 
